@@ -1,0 +1,51 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    image: flowgoogle2api:latest
+    restart: unless-stopped
+    init: true               # Built-in tini reaps any zombie Chrome child processes
+    stop_grace_period: 15s   # Lets Node flush accounts/stats/settings and close Chrome cleanly
+    shm_size: "1gb"          # Shared memory for 5-10+ account pool browser contexts
+    environment:
+      AUTH_KEY: ${AUTH_KEY:-admin123}
+      FLOW_PROXY: ${FLOW_PROXY:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      DEFAULT_MODEL: ${DEFAULT_MODEL:-nano-banana-3}
+      DEFAULT_ASPECT: ${DEFAULT_ASPECT:-16:9}
+      DEFAULT_2K: ${DEFAULT_2K:-true}
+      MAX_BROWSER_SLOTS: ${MAX_BROWSER_SLOTS:-4}
+      WORKERS_PER_ACCOUNT: ${WORKERS_PER_ACCOUNT:-2}
+      MAX_CONCURRENCY: ${MAX_CONCURRENCY:-8}
+      MAX_EDIT_CONCURRENCY: ${MAX_EDIT_CONCURRENCY:-4}
+      MAX_QUEUE_SIZE: ${MAX_QUEUE_SIZE:-128}
+      QUEUE_TIMEOUT_MS: ${QUEUE_TIMEOUT_MS:-120000}
+      GENERATE_TIMEOUT_MS: ${GENERATE_TIMEOUT_MS:-180000}
+      CHROME_PREWARM: ${CHROME_PREWARM:-false}
+      BLOCK_HEAVY_RESOURCES: ${BLOCK_HEAVY_RESOURCES:-true}
+      TAB_IDLE_MS: ${TAB_IDLE_MS:-600000}
+      CHROME_IDLE_CLOSE_MS: ${CHROME_IDLE_CLOSE_MS:-1800000}
+      COOKIE_REFRESH_INTERVAL_MS: ${COOKIE_REFRESH_INTERVAL_MS:-1500000}
+      IMAGE_TTL_MS: ${IMAGE_TTL_MS:-259200000}
+      KEEP_LOCAL_COPY: ${KEEP_LOCAL_COPY:-false}
+      TEMP_UPLOAD_ENABLED: ${TEMP_UPLOAD_ENABLED:-true}
+      TEMP_UPLOAD_PROVIDER: ${TEMP_UPLOAD_PROVIDER:-tmpfiles}
+      TEMP_UPLOAD_EXPIRE_HOURS: ${TEMP_UPLOAD_EXPIRE_HOURS:-48}
+      LOG_MAX_BYTES: ${LOG_MAX_BYTES:-20971520}
+      LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-7}
+    volumes:
+      - flow_data:/app/data  # Named volume persists accounts, settings, stats, templates & logs across redeploys
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  flow_data:

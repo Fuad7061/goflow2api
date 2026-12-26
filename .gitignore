@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.exe
+
+# runtime data (cookies, generated images, templates, login profiles)
+data/accounts.json
+data/stats.json
+data/settings.json
+data/logs.jsonl
+data/templates.json
+data/images/
+data/profiles/
+data/*.local
+data/*.tmp
+
+# local recon scratch
+_recon/
+
+# env & logs
+.env
+.env.local
+*.log

@@ -1,0 +1,1692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>flowgoogle2api · Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M9 24V8h14M9 16h10' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<script>
+(function () {
+  var mq = window.matchMedia("(prefers-color-scheme: light)");
+  function apply() {
+    var mode = localStorage.getItem("flowTheme");
+    var dark = mode === "dark" ? true : mode === "light" ? false : !mq.matches;
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  }
+  apply();
+  window.__applyTheme = apply;
+  if (mq.addEventListener) mq.addEventListener("change", apply);
+})();
+</script>
+<style>
+  :root[data-theme="dark"] {
+    --bg: #090b10; --panel: #11151d; --panel2: #181d28; --line: #252c3b;
+    --fg: #eef2f7; --muted: #94a3b8; --accent: #38bdf8; --accent-fg: #06131f;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --info: #60a5fa; --purple: #a78bfa;
+    --overlay: rgba(0, 0, 0, .72); --shadow: 0 20px 50px rgba(0, 0, 0, .5);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6f9; --panel: #ffffff; --panel2: #f1f5f9; --line: #e2e8f0;
+    --fg: #0f172a; --muted: #475569; --accent: #0284c7; --accent-fg: #ffffff;
+    --ok: #059669; --warn: #b45309; --bad: #dc2626; --info: #2563eb; --purple: #7c3aed;
+    --overlay: rgba(15, 23, 42, .45); --shadow: 0 20px 45px rgba(15, 23, 42, .14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, select, textarea { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+  textarea { resize: vertical; min-height: 92px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top-inner { max-width: 1320px; margin: 0 auto; padding: 0 20px; height: 58px; display: flex; align-items: center; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 99px; background: var(--muted); box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 20%, transparent); }
+  .brand-dot.live { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+  .nav { display: flex; gap: 4px; overflow-x: auto; margin-right: auto; }
+  .nav button { padding: 7px 12px; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .nav button:hover { color: var(--fg); background: var(--panel2); }
+  .nav button.active { color: var(--fg); background: var(--panel2); border: 1px solid var(--line); }
+
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .muted { color: var(--muted); }
+  .sm { font-size: 12px; }
+  .mb { margin-bottom: 16px; }
+  .mt { margin-top: 16px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid var(--line); background: var(--panel); transition: .12s; white-space: nowrap; }
+  .btn:hover:not(:disabled) { background: var(--panel2); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+  .btn.danger { color: var(--bad); }
+  .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 12%, transparent); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .btn.xs { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 12px; }
+  .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .pg-layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 600; border: 1px solid var(--line); background: var(--panel2); white-space: nowrap; }
+  .pill.ready, .pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .pill.busy, .pill.info { color: var(--info); border-color: color-mix(in srgb, var(--info) 35%, var(--line)); background: color-mix(in srgb, var(--info) 12%, transparent); }
+  .pill.cooling, .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .pill.auth_required, .pill.verify_required, .pill.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .pill.disabled { color: var(--muted); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 5px; background: var(--panel2); color: var(--purple); border: 1px solid var(--line); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  .table-wrap { overflow-x: auto; }
+
+  .code-box { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12px; overflow-x: auto; white-space: pre; margin: 0; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  .preview-box { min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel2); padding: 16px; }
+  .preview-img { max-width: 100%; max-height: 560px; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .link-card { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .link-card .url { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .g-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .g-card img { width: 100%; height: 190px; object-fit: cover; background: var(--panel2); display: block; }
+  .g-card .body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+  .slot-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  .check-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .check-row:last-child { border-bottom: 0; }
+
+  .modal-bg { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+  .modal { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto; }
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 13px; max-width: 380px; }
+  .toast.ok { border-color: var(--ok); }
+  .toast.bad { border-color: var(--bad); }
+
+  .tpl-chip { padding: 4px 10px; border-radius: 99px; font-size: 12px; border: 1px solid var(--line); background: var(--panel2); }
+  .tpl-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 1080px) {
+    .bento { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pg-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .grid-3, .field-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <span id="liveDot" class="brand-dot" title="Live event stream"></span>
+      <span>flowgoogle2api</span>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="playground">Playground</button>
+      <button data-tab="accounts">Accounts</button>
+      <button data-tab="gallery">Gallery</button>
+      <button data-tab="logs">Logs</button>
+      <button data-tab="docs">API Docs</button>
+      <button data-tab="settings">Settings</button>
+      <button data-tab="system">System</button>
+    </nav>
+    <div class="row">
+      <button class="btn xs" id="btnRefresh" title="Refresh data">Refresh</button>
+      <button class="btn xs" id="btnAuth" title="Set API Auth Key">Key</button>
+      <button class="btn xs" id="btnTheme" title="Toggle theme">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- OVERVIEW -->
+  <section id="tab-overview">
+    <div class="bento mb" id="kpiGrid"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">Pool Router Status</h3>
+          <div class="row">
+            <button class="btn xs" id="ovRefreshCookies">Refresh Cookies</button>
+            <button class="btn xs" id="ovResetBreakers">Reset Breakers</button>
+          </div>
+        </div>
+        <div id="routerGrid" class="grid-3"></div>
+      </div>
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">Quick API Integration</h3>
+          <button class="btn xs" id="copyCurl">Copy cURL</button>
+        </div>
+        <div class="field sm">
+          <label>Base URL</label>
+          <div class="link-card"><span class="url mono" id="apiBase"></span><button class="btn xs" id="copyBase">Copy</button></div>
+        </div>
+        <pre class="code-box mono" id="curlSnippet"></pre>
+        <div class="mt">
+          <h3 class="panel-title">Requests by Model</h3>
+          <div id="modelStats"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYGROUND -->
+  <section id="tab-playground" hidden>
+    <div class="pg-layout">
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">Generation Studio</h3>
+          <div class="row">
+            <button class="btn xs primary" id="modeGen">Generate</button>
+            <button class="btn xs" id="modeEdit">Edit</button>
+          </div>
+        </div>
+        <div class="field" id="editFilesWrap" hidden>
+          <label>Reference Image(s) (max 4)</label>
+          <input type="file" id="pgFiles" accept="image/*" multiple>
+        </div>
+        <div class="field">
+          <div class="between"><label style="margin:0">Prompt</label><button class="btn xs" id="saveTplBtn">Save Template</button></div>
+          <textarea id="pgPrompt" placeholder="Describe the image you want to create..."></textarea>
+          <div id="tplBar" class="row" style="margin-top:8px"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Model</label>
+            <select id="pgModel">
+              <option value="nano-banana-3">nano-banana-3</option>
+              <option value="nano-banana-2.1">nano-banana-2.1</option>
+              <option value="nano-banana-2-lite">nano-banana-2-lite</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Aspect Ratio</label>
+            <select id="pgAspect">
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="1:1">1:1</option>
+              <option value="4:3">4:3</option>
+              <option value="3:4">3:4</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Quality</label>
+            <select id="pgQuality">
+              <option value="2k">2K (Upscaled)</option>
+              <option value="1k">1K (Fast)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Count (n)</label>
+            <select id="pgCount">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Temp Host Upload (72h)</label>
+            <select id="pgTempUpload">
+              <option value="true">Upload &amp; show both links</option>
+              <option value="false">Direct link only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Temp Host Provider</label>
+            <select id="pgTempProvider">
+              <option value="tmpfiles" selected>tmpfiles.org (default, 48h)</option>
+              <option value="litterbox">Litterbox (72h)</option>
+              <option value="auto">Auto (fallback)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn primary" id="pgRun" style="width:100%; padding:10px">Generate Image</button>
+        <div id="pgStatus" class="sm muted mt"></div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Output</h3>
+        <div id="pgResult" class="preview-box">
+          <span class="muted">Generated images and both Direct + Temp Host links will appear here.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section id="tab-accounts" hidden>
+    <div class="between mb">
+      <div class="row">
+        <input id="accSearch" placeholder="Search ID, email, or tag..." style="width:240px">
+        <select id="accFilter" style="width:160px">
+          <option value="all">All states</option>
+          <option value="ready">Ready</option>
+          <option value="busy">Busy</option>
+          <option value="cooling">Cooling</option>
+          <option value="auth_required">Auth Required</option>
+          <option value="verify_required">Verify Required</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnRefreshAllCookies">Refresh All Cookies</button>
+        <button class="btn" id="btnResetAll">Reset All Breakers</button>
+        <button class="btn" id="btnExportAccounts">Export JSON</button>
+        <button class="btn primary" id="btnAddAccount">+ Add Account</button>
+      </div>
+    </div>
+    <div id="accBulkBar" class="panel row mb" style="padding:10px 14px;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))" hidden>
+      <span class="sm"><strong id="accSelCount">0</strong> selected</span>
+      <button class="btn xs" data-bulk="enable">Enable</button>
+      <button class="btn xs" data-bulk="disable">Disable</button>
+      <button class="btn xs" data-bulk="refresh">Refresh Cookies</button>
+      <button class="btn xs" data-bulk="reset">Reset Breakers</button>
+      <button class="btn xs" data-bulk="reset_stats">Reset Stats</button>
+      <button class="btn xs danger" data-bulk="delete">Delete Selected</button>
+    </div>
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px"><input type="checkbox" id="accAll" style="width:auto"></th>
+            <th>Account</th>
+            <th>State</th>
+            <th>Proxy / Quota</th>
+            <th>Cookies</th>
+            <th>Refresh</th>
+            <th>Stats (OK/Fail)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="accBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="tab-gallery" hidden>
+    <div class="between mb">
+      <span class="muted sm" id="gallerySummary"></span>
+      <div class="row">
+        <button class="btn xs danger" id="btnClearStorage">Clear All Storage</button>
+        <button class="btn xs" id="btnRefreshGallery">Refresh Gallery</button>
+      </div>
+    </div>
+    <div id="galleryGrid" class="gallery-grid"></div>
+  </section>
+
+  <!-- LOGS -->
+  <section id="tab-logs" hidden>
+    <div class="between mb">
+      <div class="row">
+        <span class="muted sm" id="logsSummary"></span>
+        <button class="btn xs danger" id="btnClearPageLogs">Delete Selected</button>
+        <button class="btn xs danger" id="btnClearAllLogs">Clear All</button>
+      </div>
+      <div class="row">
+        <button class="btn xs" id="logPrev">Prev</button>
+        <span class="sm mono" id="logPage">1 / 1</span>
+        <button class="btn xs" id="logNext">Next</button>
+      </div>
+    </div>
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px"><input type="checkbox" id="logAll" style="width:auto"></th>
+            <th>Time</th>
+            <th>Kind</th>
+            <th>Status</th>
+            <th>Model / Aspect</th>
+            <th>Account</th>
+            <th>Latency</th>
+            <th>Prompt / Error</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- API DOCS -->
+  <section id="tab-docs" hidden>
+    <div class="between mb">
+      <div>
+        <h3 style="margin:0">API &amp; cURL Examples</h3>
+        <div class="sm muted">Ready-to-copy commands automatically using your live Base URL.</div>
+      </div>
+      <div class="row">
+        <span class="pill ok">OpenAI Compatible</span>
+        <span class="pill mono" id="docsBasePill"></span>
+      </div>
+    </div>
+
+    <div class="grid-2 mb">
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">1. Generate Image (Default: tmpfiles)</h3>
+          <button class="btn xs" data-copy-el="docGenCurl">Copy</button>
+        </div>
+        <pre class="code-box mono" id="docGenCurl"></pre>
+      </div>
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">2. Generate Image (Litterbox 72h)</h3>
+          <button class="btn xs" data-copy-el="docGen72Curl">Copy</button>
+        </div>
+        <pre class="code-box mono" id="docGen72Curl"></pre>
+      </div>
+    </div>
+
+    <div class="grid-2 mb">
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">3. Edit Image (Upload File)</h3>
+          <button class="btn xs" data-copy-el="docEditCurl">Copy</button>
+        </div>
+        <pre class="code-box mono" id="docEditCurl"></pre>
+      </div>
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">4. Chat Completions (OpenAI Clients)</h3>
+          <button class="btn xs" data-copy-el="docChatCurl">Copy</button>
+        </div>
+        <pre class="code-box mono" id="docChatCurl"></pre>
+      </div>
+    </div>
+
+    <div class="grid-2 mb">
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">5. Health &amp; Models</h3>
+          <button class="btn xs" data-copy-el="docMetaCurl">Copy</button>
+        </div>
+        <pre class="code-box mono" id="docMetaCurl"></pre>
+      </div>
+      <div class="panel">
+        <div class="between mb">
+          <h3 class="panel-title" style="margin:0">6. Python (OpenAI SDK / requests)</h3>
+          <button class="btn xs" data-copy-el="docPython">Copy</button>
+        </div>
+        <pre class="code-box mono" id="docPython"></pre>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Parameters Reference</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Field</th><th>Values</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">prompt</td><td>string (required)</td><td>Text description of the image you want to generate or edit.</td></tr>
+            <tr><td class="mono">model</td><td><code>nano-banana-3</code>, <code>nano-banana-2.1</code>, <code>nano-banana-2-lite</code></td><td>Defaults to your Settings value (<code>nano-banana-pro</code> aliases <code>nano-banana-3</code>).</td></tr>
+            <tr><td class="mono">aspect_ratio</td><td><code>1:1</code>, <code>4:3</code>, <code>3:4</code>, <code>16:9</code>, <code>9:16</code></td><td>Preferred over <code>size</code>.</td></tr>
+            <tr><td class="mono">quality</td><td><code>2k</code>, <code>1k</code></td><td>2K upscaled output or faster 1K. Falls back cleanly if needed.</td></tr>
+            <tr><td class="mono">n</td><td><code>1</code> – <code>4</code></td><td>Number of images to generate in parallel.</td></tr>
+            <tr><td class="mono">response_format</td><td><code>url</code>, <code>b64_json</code></td><td>Hosted/temp link URL (default) or streamed base64 JSON.</td></tr>
+            <tr><td class="mono">upload_tmp</td><td><code>true</code> / <code>false</code></td><td>Upload to 3rd-party temp host (saves VPS disk; enabled by default).</td></tr>
+            <tr><td class="mono">temp_provider</td><td><code>tmpfiles</code>, <code>litterbox</code>, <code>auto</code></td><td><code>tmpfiles</code> (48h max, default), <code>litterbox</code> (72h), or <code>auto</code> fallback.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" hidden>
+    <div class="between mb">
+      <div>
+        <h3 style="margin:0">Runtime Settings</h3>
+        <div class="sm muted">Changes are saved to <code>data/settings.json</code> and applied live without restarting.</div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnResetSettings">Reset Defaults</button>
+        <button class="btn primary" id="btnSaveSettings">Save Changes</button>
+      </div>
+    </div>
+
+    <div class="grid-2 mb">
+      <div class="panel">
+        <h3 class="panel-title">API &amp; Security</h3>
+        <div class="field">
+          <div class="between"><label style="margin:0">API Auth Key(s) <span class="muted">(comma-separated for multiple)</span></label><button class="btn xs" id="btnGenKey">Generate</button></div>
+          <input id="sAuthKey" placeholder="Leave empty for open local access">
+        </div>
+        <div class="field">
+          <label>Public Base URL (used in direct file links)</label>
+          <input id="sPublicBaseUrl" placeholder="https://flow.yourdomain.com">
+        </div>
+        <div class="field">
+          <label>Outbound Proxy URL (optional)</label>
+          <input id="sProxyUrl" placeholder="http://user:pass@host:port">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>Rate Limit (requests/min, 0 = unlimited)</label>
+          <input id="sRateLimit" type="number" min="0">
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Generation Defaults</h3>
+        <div class="field-row">
+          <div class="field">
+            <label>Default Model</label>
+            <select id="sDefaultModel">
+              <option value="nano-banana-3">nano-banana-3</option>
+              <option value="nano-banana-2.1">nano-banana-2.1</option>
+              <option value="nano-banana-2-lite">nano-banana-2-lite</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Default Aspect Ratio</label>
+            <select id="sDefaultAspect">
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="1:1">1:1</option>
+              <option value="4:3">4:3</option>
+              <option value="3:4">3:4</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Default 2K Upscale</label>
+            <select id="sDefault2k"><option value="true">Enabled (2K)</option><option value="false">Disabled (1K)</option></select>
+          </div>
+          <div class="field">
+            <label>Agent Mode (WebChannel)</label>
+            <select id="sAgentMode"><option value="false">Off (Direct RPC, faster)</option><option value="true">On</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb">
+      <div class="panel">
+        <h3 class="panel-title">Account Pool &amp; Concurrency</h3>
+        <div class="field-row">
+          <div class="field"><label>Max Global Concurrency</label><input id="sMaxConcurrency" type="number" min="1" max="256"></div>
+          <div class="field"><label>Max Edit Concurrency</label><input id="sMaxEditConcurrency" type="number" min="1" max="64"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Workers per Account</label><input id="sWorkersPerAccount" type="number" min="1" max="8"></div>
+          <div class="field"><label>Max Browser Contexts (LRU)</label><input id="sMaxBrowserSlots" type="number" min="1" max="32"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Max Queue Size</label><input id="sMaxQueueSize" type="number" min="0" max="1024"></div>
+          <div class="field"><label>Queue Timeout (ms)</label><input id="sQueueTimeoutMs" type="number" min="1000"></div>
+        </div>
+        <div class="field-row" style="margin-bottom:0">
+          <div class="field" style="margin-bottom:0"><label>Quota Cooldown (hours)</label><input id="sQuotaCooldownHours" type="number" min="1" max="72"></div>
+          <div class="field" style="margin-bottom:0"><label>Risk Cooldown (minutes)</label><input id="sRiskCooldownMinutes" type="number" min="1" max="180"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Browser, Cookies &amp; 72h Hosting</h3>
+        <div class="field-row">
+          <div class="field"><label>Cookie Refresh Interval (min)</label><input id="sCookieRefreshMin" type="number" min="1" max="240"></div>
+          <div class="field"><label>Idle Tab Close (min, 0=off)</label><input id="sTabIdleMin" type="number" min="0" max="1440"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Idle Chrome Close (min, 0=off)</label><input id="sChromeIdleCloseMin" type="number" min="0" max="1440"></div>
+          <div class="field"><label>Block Heavy Resources</label><select id="sBlockHeavy"><option value="true">Enabled (low RAM/CPU)</option><option value="false">Disabled</option></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Direct File TTL (hours)</label><input id="sImageTtlHours" type="number" min="1" max="720"></div>
+          <div class="field"><label>Keep Local Copy on Disk</label><select id="sKeepLocalCopy"><option value="false">No — Temp host first (saves disk)</option><option value="true">Yes — Keep both copies</option></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Log Retention (days, 0=forever)</label><input id="sLogRetentionDays" type="number" min="0" max="365"></div>
+          <div class="field"><label>Log Rotation Max (MB)</label><input id="sLogMaxMB" type="number" min="1" max="500"></div>
+        </div>
+        <div class="field-row" style="margin-bottom:0">
+          <div class="field" style="margin-bottom:0"><label>Temp Upload Default</label><select id="sTempEnabled"><option value="true">Always upload (priority #1)</option><option value="false">Off (toggle per request)</option></select></div>
+          <div class="field" style="margin-bottom:0"><label>Temp Host Provider</label><select id="sTempProvider"><option value="tmpfiles">tmpfiles.org (48h max)</option><option value="litterbox">Litterbox (72h)</option><option value="auto">Auto (fallback)</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="between mb">
+        <h3 class="panel-title" style="margin:0">Alert Webhook &amp; Storage Cleanup</h3>
+        <div class="row">
+          <button class="btn xs danger" id="btnSettingsClearLogs">Clear All Logs</button>
+          <button class="btn xs danger" id="btnSettingsClearStorage">Clear Local Storage</button>
+          <button class="btn xs" id="btnTestWebhook">Test Webhook</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Discord / Slack / Generic Webhook URL (notified on auth_required &amp; verify_required)</label>
+        <input id="sWebhookUrl" placeholder="https://discord.com/api/webhooks/...">
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEM -->
+  <section id="tab-system" hidden>
+    <div class="grid-2 mb">
+      <div class="panel">
+        <h3 class="panel-title">Doctor Diagnostics</h3>
+        <div id="doctorChecks"></div>
+      </div>
+      <div class="panel">
+        <h3 class="panel-title">Runtime &amp; Resources</h3>
+        <div id="runtimeStats"></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3 class="panel-title">Active Configuration</h3>
+        <pre class="code-box mono" id="configDump"></pre>
+      </div>
+      <div class="panel">
+        <h3 class="panel-title">Backup &amp; Restore</h3>
+        <p class="sm muted" style="margin-top:0">Export accounts, cookies, and prompt templates as a single JSON backup, or restore onto a fresh Coolify VPS.</p>
+        <div class="row mb">
+          <button class="btn primary" id="btnDownloadBackup">Download Backup JSON</button>
+          <label class="btn" style="cursor:pointer">
+            Restore Backup JSON
+            <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+          </label>
+        </div>
+        <div id="restoreStatus" class="sm muted"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ACCOUNT MODAL -->
+<div class="modal-bg" id="accModal" hidden>
+  <div class="modal">
+    <div class="between mb">
+      <h3 style="margin:0" id="accModalTitle">Add Account</h3>
+      <button class="btn xs" id="accModalClose">Close</button>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Account ID</label><input id="mId" placeholder="acc-1"></div>
+      <div class="field"><label>Email (optional)</label><input id="mEmail" placeholder="you@gmail.com"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Tags (comma-separated, e.g. generate,edit,vip)</label><input id="mTags" placeholder="generate,edit"></div>
+      <div class="field"><label>Priority (higher = preferred)</label><input id="mPriority" type="number" value="0"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Per-Account Proxy (optional; overrides global)</label><input id="mProxy" placeholder="http://user:pass@host:port"></div>
+      <div class="field"><label>Daily Request Limit (0 = unlimited)</label><input id="mQuota" type="number" min="0" value="0"></div>
+    </div>
+    <div class="field"><label>Notes (optional)</label><input id="mNotes" placeholder="e.g. Ultra plan, US proxy, backup account"></div>
+    <div class="field">
+      <div class="between" style="margin-bottom:5px">
+        <label style="margin:0" id="mCookieLabel">Cookie Header or JSON Export</label>
+        <button type="button" class="btn xs" id="mGuideToggle">Where to find?</button>
+      </div>
+      <div id="mGuide" class="code-box sm" style="white-space:normal;margin-bottom:8px;line-height:1.5" hidden>
+        <strong>Step 1 (flow.google.com):</strong> Open <a href="https://flow.google.com" target="_blank">flow.google.com</a> (signed in) → DevTools (<code>F12</code>) → <strong>Network</strong> → refresh → click any <code>flow.google.com</code> request → copy the full <code>Cookie</code> request header.<br>
+        <strong>Step 2 (accounts.google.com):</strong> DevTools → <strong>Application</strong> → <strong>Cookies</strong> → <code>https://accounts.google.com</code> → copy the value of <strong>LSID</strong> (paste it into the helper box below if it's missing).
+      </div>
+      <textarea id="mCookie" placeholder="Paste Cookie header (OSID=...; SAPISID=...; SID=...; LSID=...) or Cookie-Editor JSON"></textarea>
+      <div id="mCookieCheck" class="mt" style="margin-top:10px" hidden></div>
+      <div id="mLsidBox" class="field" style="margin-top:10px;margin-bottom:0" hidden>
+        <label>Quick-add missing <code>LSID</code> <span class="muted">(from accounts.google.com → Application → Cookies → LSID)</span></label>
+        <div class="row" style="flex-wrap:nowrap">
+          <input id="mLsidInput" placeholder="Paste LSID value only...">
+          <button type="button" class="btn xs primary" id="mLsidAdd" style="padding:8px 12px">Append</button>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="mCancel">Cancel</button>
+      <button class="btn primary" id="mSave">Validate &amp; Save</button>
+    </div>
+    <div id="mError" class="sm" style="color:var(--bad);margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- AUTH KEY MODAL -->
+<div class="modal-bg" id="authModal" hidden>
+  <div class="modal" style="max-width:420px">
+    <h3 style="margin:0 0 10px">API Auth Key</h3>
+    <p class="sm muted" style="margin-top:0">Default key is <code>admin123</code>. You can change it anytime in the <strong>Settings</strong> tab.</p>
+    <div class="field"><input id="authKeyInput" type="password" placeholder="Bearer AUTH_KEY"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="authClear">Clear</button>
+      <button class="btn primary" id="authSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    tab: "overview",
+    accounts: [],
+    doctor: null,
+    templates: [],
+    gallery: [],
+    stats: null,
+    settings: null,
+    logs: { items: [], page: 1, pages: 1, total: 0 },
+    pgMode: "generate",
+    selectedLogs: new Set(),
+    selectedAccs: new Set(),
+    editingAccId: null,
+    es: null,
+  };
+
+  function getKey() { return localStorage.getItem("flowAuthKey") || ""; }
+  function authHeaders(extra = {}) {
+    const k = getKey();
+    return k ? { ...extra, Authorization: "Bearer " + k } : extra;
+  }
+
+  let toastTimer;
+  function toast(msg, kind = "ok") {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast " + kind;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function fmtBytes(b) {
+    if (!b) return "0 B";
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+    return (b / 1048576).toFixed(2) + " MB";
+  }
+  function fmtAgo(ts) {
+    if (!ts) return "never";
+    const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (s < 60) return s + "s ago";
+    if (s < 3600) return Math.floor(s / 60) + "m ago";
+    if (s < 86400) return Math.floor(s / 3600) + "h ago";
+    return Math.floor(s / 86400) + "d ago";
+  }
+  function fmtUptime(s) {
+    if (!s) return "0s";
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+  }
+  function fmtCountdown(ms) {
+    const diff = ms - Date.now();
+    if (diff <= 0) return "expired";
+    const h = Math.floor(diff / 3600000), m = Math.floor((diff % 3600000) / 60000);
+    return h >= 1 ? `${h}h ${m}m left` : `${m}m left`;
+  }
+  async function copy(text, label = "Copied") {
+    try { await navigator.clipboard.writeText(text); toast(label); }
+    catch { toast("Copy failed", "bad"); }
+  }
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, { ...opts, headers: authHeaders(opts.headers || {}) });
+    if (res.status === 401) {
+      $("authModal").hidden = false;
+      throw new Error("API auth key required");
+    }
+    const text = await res.text();
+    let json;
+    try { json = text ? JSON.parse(text) : {}; } catch { json = { raw: text }; }
+    if (!res.ok) throw new Error(json?.error?.message || json?.error || text || ("HTTP " + res.status));
+    return json;
+  }
+
+  function renderDocs() {
+    const base = state.doctor?.config?.publicBaseUrl || location.origin;
+    const authEnabled = Boolean(state.doctor?.config?.authEnabled);
+    const keyPlaceholder = getKey() || "YOUR_AUTH_KEY";
+    const authLine = authEnabled ? `\n  -H "Authorization: Bearer ${keyPlaceholder}" \\` : "";
+    $("docsBasePill").textContent = base;
+
+    $("docGenCurl").textContent = `curl -X POST ${base}/v1/images/generations \\${authLine}
+  -H "Content-Type: application/json" \\
+  -d '{
+    "prompt": "a cozy cabin in a snowy forest",
+    "model": "nano-banana-2.1",
+    "aspect_ratio": "16:9",
+    "quality": "2k",
+    "n": 1,
+    "upload_tmp": true,
+    "temp_provider": "tmpfiles"
+  }'`;
+
+    $("docGen72Curl").textContent = `curl -X POST ${base}/v1/images/generations \\${authLine}
+  -H "Content-Type: application/json" \\
+  -d '{
+    "prompt": "minimalist matte black headphone on stone",
+    "model": "nano-banana-3",
+    "aspect_ratio": "9:16",
+    "quality": "2k",
+    "upload_tmp": true,
+    "temp_provider": "litterbox",
+    "temp_expire_hours": 72
+  }'`;
+
+    $("docEditCurl").textContent = `curl -X POST ${base}/v1/images/edits \\${authLine}
+  -F "image=@/path/to/photo.png" \\
+  -F "prompt=make the background a sunset beach" \\
+  -F "model=nano-banana-2.1" \\
+  -F "aspect_ratio=16:9" \\
+  -F "upload_tmp=true"`;
+
+    $("docChatCurl").textContent = `curl -X POST ${base}/v1/chat/completions \\${authLine}
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "nano-banana-2.1",
+    "messages": [{"role": "user", "content": "a neon cyberpunk street in rain"}]
+  }'`;
+
+    $("docMetaCurl").textContent = `# Health check (used by Coolify)
+curl ${base}/health
+
+# List available models
+curl ${base}/v1/models${authEnabled ? ` -H "Authorization: Bearer ${keyPlaceholder}"` : ""}`;
+
+    $("docPython").textContent = `import requests
+
+res = requests.post(
+    "${base}/v1/images/generations",
+    headers={${authEnabled ? `"Authorization": "Bearer ${keyPlaceholder}", ` : ""}"Content-Type": "application/json"},
+    json={
+        "prompt": "a watercolor painting of a fox",
+        "model": "nano-banana-2.1",
+        "aspect_ratio": "1:1",
+        "upload_tmp": True,
+        "temp_provider": "tmpfiles",
+    },
+)
+print(res.json()["data"][0]["url"])`;
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    ["overview", "playground", "accounts", "gallery", "logs", "docs", "settings", "system"].forEach((t) => {
+      $("tab-" + t).hidden = t !== tab;
+    });
+    if (tab === "gallery") loadGallery();
+    if (tab === "logs") loadLogs(state.logs.page);
+    if (tab === "docs") renderDocs();
+    if (tab === "settings") loadSettings();
+    if (tab === "system") loadDoctor();
+    if (tab === "playground") loadTemplates();
+  }
+
+  function renderOverview() {
+    const d = state.doctor;
+    const accs = state.accounts;
+    const healthy = accs.filter((a) => a.state === "ready" || a.state === "busy").length;
+    const okSum = accs.reduce((s, a) => s + (a.success || 0), 0);
+    const failSum = accs.reduce((s, a) => s + (a.failure || 0), 0);
+    const rate = okSum + failSum ? ((okSum / (okSum + failSum)) * 100).toFixed(1) + "%" : "—";
+    const activeReq = d?.gate?.active ?? 0;
+    const waitReq = d?.gate?.waiting ?? 0;
+    const ram = d?.memory?.rssMB ?? "—";
+    const tabs = d?.browser?.activeTabs ?? 0;
+    const slots = d?.browser?.activeSlots ?? 0;
+    const maxSlots = d?.browser?.maxBrowserSlots ?? "—";
+
+    $("kpiGrid").innerHTML = `
+      <div class="kpi"><div class="k">Healthy Accounts</div><div class="v">${healthy} / ${accs.length}</div><div class="s">Ready or busy in pool</div></div>
+      <div class="kpi"><div class="k">Requests (24h / Total)</div><div class="v">${state.stats?.requests?.last24h ?? 0} / ${state.stats?.requests?.total ?? 0}</div><div class="s">Avg latency ${state.stats?.requests?.avgMs ? (state.stats.requests.avgMs / 1000).toFixed(1) + "s" : "—"}</div></div>
+      <div class="kpi"><div class="k">Active / Queued</div><div class="v">${activeReq} / ${waitReq}</div><div class="s">Global limit ${d?.config?.maxConcurrency ?? "—"}</div></div>
+      <div class="kpi"><div class="k">Success Rate</div><div class="v">${rate}</div><div class="s">${okSum} ok · ${failSum} failed</div></div>
+      <div class="kpi"><div class="k">Browser Pool</div><div class="v">${slots} / ${maxSlots}</div><div class="s">${tabs} tabs · ${d?.browser?.connected ? "running" : "idle"}</div></div>
+      <div class="kpi"><div class="k">Node Memory</div><div class="v">${ram} MB</div><div class="s">Up ${fmtUptime(d?.uptimeSec ?? 0)} · ${d?.gallery?.count ?? 0} files</div></div>
+    `;
+
+    const byModel = state.stats?.requests?.byModel || {};
+    const mEntries = Object.entries(byModel);
+    $("modelStats").innerHTML = mEntries.length
+      ? mEntries.map(([m, c]) => {
+          const pct = state.stats.requests.total ? Math.round((c.total / state.stats.requests.total) * 100) : 0;
+          return `<div class="check-row"><span class="mono sm">${esc(m)}</span><span class="sm muted">${c.ok} ok · ${c.fail} fail (${pct}%)</span></div>`;
+        }).join("")
+      : `<div class="sm muted">No requests logged yet.</div>`;
+
+    $("routerGrid").innerHTML = accs.length
+      ? accs.map((a) => `
+          <div class="slot-card">
+            <div class="between" style="gap:6px">
+              <strong class="mono" style="font-size:12px">${esc(a.id)}</strong>
+              <span class="pill ${esc(a.state)}">${esc(a.state.replace("_", " "))}</span>
+            </div>
+            <div class="sm muted" style="margin-top:6px">OK ${a.success} · Fail ${a.failure} · In-flight ${a.inflight}</div>
+            <div class="sm muted">Cookie: ${a.cookieHealth?.healthy ? "healthy" : "warning"} (${a.cookies})</div>
+            ${a.tags?.length ? `<div class="row" style="margin-top:5px">${a.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+          </div>
+        `).join("")
+      : `<div class="muted sm" style="grid-column:1/-1">No accounts yet. Go to <strong>Accounts</strong> to add your first Google Flow account.</div>`;
+
+    const base = d?.config?.publicBaseUrl || location.origin;
+    $("apiBase").textContent = base;
+    const authLine = d?.config?.authEnabled ? `\n  -H "Authorization: Bearer YOUR_AUTH_KEY" \\` : "";
+    $("curlSnippet").textContent = `curl ${base}/v1/images/generations \\${authLine}
+  -H "Content-Type: application/json" \\
+  -d '{
+    "prompt": "a cabin in a snowy forest",
+    "model": "nano-banana-2.1",
+    "aspect_ratio": "16:9",
+    "quality": "2k",
+    "upload_tmp": true
+  }'`;
+  }
+
+  function updateAccBulkBar() {
+    const n = state.selectedAccs.size;
+    $("accBulkBar").hidden = n === 0;
+    $("accSelCount").textContent = String(n);
+  }
+
+  function renderAccounts() {
+    const q = $("accSearch").value.trim().toLowerCase();
+    const f = $("accFilter").value;
+    const list = state.accounts.filter((a) => {
+      if (f !== "all" && a.state !== f) return false;
+      if (!q) return true;
+      return (
+        a.id.toLowerCase().includes(q) ||
+        (a.email || "").toLowerCase().includes(q) ||
+        (a.notes || "").toLowerCase().includes(q) ||
+        (a.proxy || "").toLowerCase().includes(q) ||
+        (a.tags || []).join(",").toLowerCase().includes(q)
+      );
+    });
+    $("accBody").innerHTML = list.length
+      ? list.map((a) => {
+          const ch = a.cookieHealth || {};
+          const cool = Object.entries(a.cooldownUntil || {}).map(([k, t]) => `${k.slice(0, 10)}: ${fmtCountdown(t)}`).join(", ");
+          const proxyLabel = a.proxy ? a.proxy.replace(/\/\/[^@]+@/, "//***@") : "global";
+          const quotaLabel = a.dailyQuotaLimit ? `${a.dailyUsed || 0} / ${a.dailyQuotaLimit}` : `${a.dailyUsed || 0} / ∞`;
+          return `
+            <tr>
+              <td><input type="checkbox" class="acc-cb" data-id="${esc(a.id)}" ${state.selectedAccs.has(a.id) ? "checked" : ""} style="width:auto"></td>
+              <td>
+                <div class="mono"><strong>${esc(a.id)}</strong></div>
+                <div class="sm muted">${esc(a.email || "")}${a.priority ? ` · P${a.priority}` : ""}</div>
+                ${a.notes ? `<div class="sm muted">${esc(a.notes)}</div>` : ""}
+                ${a.tags?.length ? `<div class="row" style="margin-top:3px">${a.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+              </td>
+              <td>
+                <span class="pill ${esc(a.state)}">${esc(a.state.replace("_", " "))}</span>
+                ${cool ? `<div class="sm muted">${esc(cool)}</div>` : ""}
+                ${a.verifyReason ? `<div class="sm" style="color:var(--bad)">${esc(a.verifyReason)}</div>` : ""}
+              </td>
+              <td class="sm mono">
+                <div title="${esc(a.proxy || "Uses global FLOW_PROXY")}">${esc(proxyLabel.length > 26 ? proxyLabel.slice(0, 26) + "…" : proxyLabel)}</div>
+                <div class="muted">Today: ${quotaLabel}</div>
+              </td>
+              <td>
+                <div class="sm">${ch.healthy ? `<span style="color:var(--ok)">●</span>` : `<span style="color:var(--bad)">●</span>`} ${a.cookies} cookies</div>
+                <div class="sm muted">${ch.hasOsid || ch.hasSecureOsid ? "OSID" : "no-OSID"} · ${ch.hasLsid ? "LSID" : "no-LSID"} · ${ch.hasPsidts ? "PSIDTS" : "no-PSIDTS"}</div>
+              </td>
+              <td>
+                <div class="sm">${esc(a.lastCookieRefreshResult || "—")}</div>
+                <div class="sm muted">${fmtAgo(a.lastCookieRefreshAt)}</div>
+              </td>
+              <td class="mono sm">${a.success} / ${a.failure} <span class="muted">(${a.inflight})</span>${a.lastError ? `<div class="muted" style="max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(a.lastError)}">${esc(a.lastError)}</div>` : ""}</td>
+              <td>
+                <div class="row" style="gap:4px">
+                  <button class="btn xs" data-act="edit" data-id="${esc(a.id)}">Edit</button>
+                  <button class="btn xs" data-act="test" data-id="${esc(a.id)}">Test</button>
+                  <button class="btn xs" data-act="refresh" data-id="${esc(a.id)}">Refresh</button>
+                  <button class="btn xs" data-act="reset" data-id="${esc(a.id)}">Reset</button>
+                  <button class="btn xs" data-act="toggle" data-id="${esc(a.id)}" data-dis="${a.disabled ? 1 : 0}">${a.disabled ? "Enable" : "Disable"}</button>
+                  <button class="btn xs danger" data-act="delete" data-id="${esc(a.id)}">Del</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="8" class="muted">No matching accounts.</td></tr>`;
+    updateAccBulkBar();
+  }
+
+  function renderTemplates() {
+    $("tplBar").innerHTML = state.templates.map((t) =>
+      `<span class="row" style="gap:3px">
+        <button class="tpl-chip" data-tpl="${esc(t.id)}">${esc(t.name)}</button>
+        <button class="muted sm" data-tpl-del="${esc(t.id)}" title="Delete template">×</button>
+      </span>`
+    ).join("");
+  }
+
+  function renderGallery() {
+    const totalBytes = state.gallery.reduce((s, g) => s + (g.bytes || 0), 0);
+    $("gallerySummary").textContent = `${state.gallery.length} hosted file(s) · ${fmtBytes(totalBytes)}`;
+    $("galleryGrid").innerHTML = state.gallery.length
+      ? state.gallery.map((g) => `
+          <div class="g-card">
+            <a href="${esc(g.url)}" target="_blank"><img src="${esc(g.url)}" loading="lazy" alt=""></a>
+            <div class="body">
+              <div class="sm" style="max-height:36px;overflow:hidden">${esc(g.prompt || g.name)}</div>
+              <div class="between sm muted"><span>${fmtBytes(g.bytes)} · ${esc(g.model || "")}</span><span>${fmtCountdown(g.expiresAt)}</span></div>
+              <div class="row">
+                <button class="btn xs" data-copy="${esc(g.url)}">Direct</button>
+                ${g.temp?.url ? `<button class="btn xs" data-copy="${esc(g.temp.url)}">Temp (${esc(g.temp.provider)})</button>` : ""}
+                <a class="btn xs" href="${esc(g.url)}" download>Download</a>
+                <button class="btn xs danger" data-gdel="${esc(g.id)}">Del</button>
+              </div>
+            </div>
+          </div>
+        `).join("")
+      : `<div class="muted sm">No hosted images yet. Generate an image in the Playground to see it here.</div>`;
+  }
+
+  function renderLogs() {
+    const l = state.logs;
+    $("logsSummary").textContent = `${l.total} total log entries`;
+    $("logPage").textContent = `${l.page} / ${l.pages}`;
+    $("logPrev").disabled = l.page <= 1;
+    $("logNext").disabled = l.page >= l.pages;
+    $("logBody").innerHTML = l.items.length
+      ? l.items.map((x) => `
+          <tr>
+            <td><input type="checkbox" class="log-cb" data-id="${esc(x.id)}" ${state.selectedLogs.has(x.id) ? "checked" : ""} style="width:auto"></td>
+            <td class="sm mono muted">${new Date(x.at).toLocaleTimeString()}</td>
+            <td><span class="pill">${esc(x.kind || "generate")}</span></td>
+            <td><span class="pill ${x.ok ? "ok" : "bad"}">${x.ok ? "OK" : "FAIL"}</span></td>
+            <td class="sm mono">${esc(x.model)} · ${esc(x.aspect)}${x.resolution ? ` · ${esc(x.resolution)}` : ""}</td>
+            <td class="sm mono">${esc(x.account || "—")}</td>
+            <td class="sm mono">${(x.ms / 1000).toFixed(1)}s</td>
+            <td class="sm" style="max-width:340px">
+              <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.prompt)}">${esc(x.prompt)}</div>
+              ${x.error ? `<div style="color:var(--bad);font-size:12px">${esc(x.error)}</div>` : ""}
+            </td>
+          </tr>
+        `).join("")
+      : `<tr><td colspan="8" class="muted">No logs recorded yet.</td></tr>`;
+  }
+
+  function renderDoctor() {
+    const d = state.doctor;
+    if (!d) return;
+    $("doctorChecks").innerHTML = d.checks.map((c) => `
+      <div class="check-row">
+        <span>${c.ok ? `<span style="color:var(--ok)">●</span>` : `<span style="color:var(--warn)">●</span>`} ${esc(c.name)}</span>
+        <span class="sm muted mono">${esc(c.detail)}</span>
+      </div>
+    `).join("");
+    $("runtimeStats").innerHTML = `
+      <div class="check-row"><span>Node / Platform</span><span class="mono sm">${esc(d.node)} · ${esc(d.platform)}</span></div>
+      <div class="check-row"><span>Process RAM (RSS)</span><span class="mono sm">${d.memory.rssMB} MB (heap ${d.memory.heapUsedMB}/${d.memory.heapTotalMB} MB)</span></div>
+      <div class="check-row"><span>System RAM</span><span class="mono sm">${d.memory.systemFreeMB} MB free / ${d.memory.systemTotalMB} MB total</span></div>
+      <div class="check-row"><span>Load Average</span><span class="mono sm">${d.loadAvg.join(" / ")}</span></div>
+      <div class="check-row"><span>Browser Contexts / Tabs</span><span class="mono sm">${d.browser.activeSlots}/${d.browser.maxBrowserSlots} · ${d.browser.activeTabs} tabs</span></div>
+      <div class="check-row"><span>Data Directory</span><span class="mono sm">${esc(d.dataDir)}</span></div>
+    `;
+    $("configDump").textContent = JSON.stringify(d.config, null, 2);
+  }
+
+  async function loadAccounts() {
+    const r = await api("/admin/api/accounts");
+    state.accounts = r.data || [];
+    renderAccounts();
+    renderOverview();
+  }
+  async function loadDoctor() {
+    state.doctor = await api("/admin/api/system/doctor");
+    renderDoctor();
+    renderOverview();
+  }
+  async function loadTemplates() {
+    const r = await api("/admin/api/templates");
+    state.templates = r.data || [];
+    renderTemplates();
+  }
+  async function loadGallery() {
+    const r = await api("/admin/api/gallery");
+    state.gallery = r.data || [];
+    renderGallery();
+  }
+  async function loadLogs(page = 1) {
+    state.logs = await api(`/admin/api/logs?page=${page}&size=25`);
+    state.selectedLogs.clear();
+    $("logAll").checked = false;
+    renderLogs();
+  }
+  async function loadStats() {
+    state.stats = await api("/admin/api/stats");
+    renderOverview();
+  }
+  async function loadSettings() {
+    const r = await api("/admin/api/settings");
+    const s = r.data || {};
+    state.settings = s;
+    $("sAuthKey").value = s.authKey || "";
+    $("sPublicBaseUrl").value = s.publicBaseUrl || "";
+    $("sProxyUrl").value = s.proxyUrl || "";
+    $("sRateLimit").value = s.requestRateLimitPerMin ?? 0;
+    $("sDefaultModel").value = s.defaultModel || "nano-banana-3";
+    $("sDefaultAspect").value = s.defaultAspect || "16:9";
+    $("sDefault2k").value = String(Boolean(s.default2k));
+    $("sAgentMode").value = String(Boolean(s.agentMode));
+    $("sMaxConcurrency").value = s.maxConcurrency ?? 8;
+    $("sMaxEditConcurrency").value = s.maxEditConcurrency ?? 4;
+    $("sWorkersPerAccount").value = s.workersPerAccount ?? 2;
+    $("sMaxBrowserSlots").value = s.maxBrowserSlots ?? 4;
+    $("sMaxQueueSize").value = s.maxQueueSize ?? 128;
+    $("sQueueTimeoutMs").value = s.queueTimeoutMs ?? 120000;
+    $("sQuotaCooldownHours").value = s.quotaCooldownHours ?? 6;
+    $("sRiskCooldownMinutes").value = s.riskCooldownMinutes ?? 5;
+    $("sCookieRefreshMin").value = s.cookieRefreshIntervalMin ?? 25;
+    $("sTabIdleMin").value = s.tabIdleMin ?? 10;
+    $("sChromeIdleCloseMin").value = s.chromeIdleCloseMin ?? 30;
+    $("sBlockHeavy").value = String(Boolean(s.blockHeavyResources));
+    $("sImageTtlHours").value = s.imageTtlHours ?? 72;
+    $("sKeepLocalCopy").value = String(Boolean(s.keepLocalCopy));
+    $("sLogRetentionDays").value = s.logRetentionDays ?? 7;
+    $("sLogMaxMB").value = s.logMaxBytesMB ?? 20;
+    $("sTempEnabled").value = String(s.tempUploadEnabled !== false);
+    $("sTempProvider").value = s.tempUploadProvider || "tmpfiles";
+    $("sWebhookUrl").value = s.alertWebhookUrl || "";
+  }
+  async function refreshAll() {
+    try {
+      await Promise.all([loadAccounts(), loadDoctor(), loadStats()]);
+      if (state.tab === "gallery") await loadGallery();
+      if (state.tab === "logs") await loadLogs(state.logs.page);
+      if (state.tab === "settings") await loadSettings();
+      if (state.tab === "playground") await loadTemplates();
+    } catch (e) { toast(e.message, "bad"); }
+  }
+
+  function connectSSE() {
+    if (state.es) state.es.close();
+    const k = getKey();
+    const es = new EventSource("/api/events" + (k ? "?key=" + encodeURIComponent(k) : ""));
+    state.es = es;
+    es.onopen = () => $("liveDot").classList.add("live");
+    es.onerror = () => $("liveDot").classList.remove("live");
+    es.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "accounts") { loadAccounts().catch(() => {}); }
+        if (msg.type === "log" && state.tab === "logs") { loadLogs(1).catch(() => {}); }
+        if (msg.type === "gallery" && state.tab === "gallery") { loadGallery().catch(() => {}); }
+        if (msg.type === "templates") { loadTemplates().catch(() => {}); }
+        if (msg.type === "alert") { toast(msg.message, msg.level === "error" ? "bad" : "ok"); }
+      } catch {}
+    };
+  }
+
+  // Events
+  $("nav").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]");
+    if (b) switchTab(b.dataset.tab);
+  });
+  $("btnRefresh").onclick = refreshAll;
+  $("btnTheme").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    localStorage.setItem("flowTheme", cur === "dark" ? "light" : "dark");
+    window.__applyTheme();
+  };
+  $("btnAuth").onclick = () => { $("authKeyInput").value = getKey(); $("authModal").hidden = false; };
+  $("authClear").onclick = () => { localStorage.removeItem("flowAuthKey"); $("authModal").hidden = true; connectSSE(); refreshAll(); };
+  $("authSave").onclick = () => { localStorage.setItem("flowAuthKey", $("authKeyInput").value.trim()); $("authModal").hidden = true; connectSSE(); refreshAll(); };
+
+  $("copyBase").onclick = () => copy($("apiBase").textContent, "Base URL copied");
+  $("copyCurl").onclick = () => copy($("curlSnippet").textContent, "cURL copied");
+  $("tab-docs").onclick = (e) => {
+    const b = e.target.closest("button[data-copy-el]");
+    if (b) copy($(b.dataset.copyEl).textContent, "Snippet copied");
+  };
+  $("ovRefreshCookies").onclick = async () => { toast("Refreshing cookies..."); await api("/admin/api/accounts/refresh-all", { method: "POST" }); await loadAccounts(); toast("Cookies refreshed"); };
+  $("ovResetBreakers").onclick = async () => { await api("/admin/api/accounts/reset-all", { method: "POST" }); await loadAccounts(); toast("Circuit breakers reset"); };
+
+  // Smart Cookie Inspector & Auto-Fill inside Add/Edit Account Modal
+  function parsePastedCookies(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return { cookies: [], meta: {}, format: "empty" };
+    if (text.startsWith("[") || text.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) {
+          return {
+            format: "json",
+            meta: {},
+            cookies: parsed.filter((c) => c && c.name && c.value).map((c) => ({ name: String(c.name), value: String(c.value) })),
+          };
+        }
+        if (parsed && Array.isArray(parsed.cookies)) {
+          return {
+            format: "json",
+            meta: { id: parsed.id, email: parsed.email, tags: parsed.tags, priority: parsed.priority },
+            cookies: parsed.cookies.filter((c) => c && c.name && c.value).map((c) => ({ name: String(c.name), value: String(c.value) })),
+          };
+        }
+      } catch { /* fall through to header parser */ }
+    }
+    const clean = text.replace(/^\s*cookie\s*:\s*/i, "");
+    const cookies = [];
+    for (const part of clean.split(/;\s*/)) {
+      const eq = part.indexOf("=");
+      if (eq <= 0) continue;
+      const name = part.slice(0, eq).trim();
+      const value = part.slice(eq + 1).trim();
+      if (name && value) cookies.push({ name, value });
+    }
+    return { format: "header", meta: {}, cookies };
+  }
+
+  function inspectCookieInput() {
+    const raw = $("mCookie").value;
+    const checkEl = $("mCookieCheck");
+    const lsidBox = $("mLsidBox");
+    const { cookies, meta, format } = parsePastedCookies(raw);
+    if (!cookies.length) {
+      checkEl.hidden = true;
+      lsidBox.hidden = true;
+      return;
+    }
+    // Auto-fill possible fields when empty
+    if (meta.id && !$("mId").value.trim()) $("mId").value = String(meta.id);
+    if (meta.email && !$("mEmail").value.trim()) $("mEmail").value = String(meta.email);
+    if (Array.isArray(meta.tags) && !$("mTags").value.trim()) $("mTags").value = meta.tags.join(",");
+    if (Number.isFinite(Number(meta.priority)) && $("mPriority").value === "0") $("mPriority").value = String(meta.priority);
+    if (!$("mId").value.trim()) {
+      const emailPrefix = $("mEmail").value.trim().split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "");
+      $("mId").value = emailPrefix || `acc-${state.accounts.length + 1}`;
+    }
+    if (!$("mTags").value.trim()) $("mTags").value = "generate,edit";
+
+    const names = new Set(cookies.map((c) => c.name));
+    const reqs = [
+      { label: "OSID / __Secure-OSID", ok: names.has("OSID") || names.has("__Secure-OSID"), required: true, hint: "flow.google.com → Network → Cookie header" },
+      { label: "SAPISID", ok: names.has("SAPISID"), required: true, hint: "flow.google.com → Network → Cookie header" },
+      { label: "SID / __Secure-1PSID", ok: names.has("SID") || names.has("__Secure-1PSID"), required: true, hint: "flow.google.com → Network → Cookie header" },
+      { label: "LSID", ok: names.has("LSID"), required: true, hint: "accounts.google.com → Application → Cookies → LSID" },
+      { label: "__Secure-1PSIDTS / 3PSIDTS", ok: names.has("__Secure-1PSIDTS") || names.has("__Secure-3PSIDTS"), required: false, hint: "Rotating keepalive cookie (recommended)" },
+    ];
+    const missingReq = reqs.filter((r) => r.required && !r.ok);
+    const hasLsid = names.has("LSID");
+    lsidBox.hidden = hasLsid;
+
+    checkEl.hidden = false;
+    checkEl.innerHTML = `
+      <div class="code-box" style="white-space:normal;line-height:1.6">
+        <div class="between" style="margin-bottom:4px">
+          <strong>Detected ${cookies.length} cookie(s) (${format.toUpperCase()})</strong>
+          <span class="pill ${missingReq.length ? "warn" : "ok"}">${missingReq.length ? `${missingReq.length} required missing` : "Ready to validate"}</span>
+        </div>
+        ${reqs.map((r) => `
+          <div class="sm" style="display:flex;justify-content:space-between;gap:8px">
+            <span>${r.ok ? `<span style="color:var(--ok)">✓</span>` : `<span style="color:${r.required ? "var(--bad)" : "var(--warn)"}">✗</span>`} <strong>${esc(r.label)}</strong></span>
+            <span class="muted">${r.ok ? "present" : esc(r.hint)}</span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  $("mGuideToggle").onclick = () => { $("mGuide").hidden = !$("mGuide").hidden; };
+  $("mCookie").addEventListener("input", inspectCookieInput);
+  $("mCookie").addEventListener("paste", () => setTimeout(inspectCookieInput, 10));
+  $("mEmail").addEventListener("input", () => {
+    const emailPrefix = $("mEmail").value.trim().split("@")[0].replace(/[^a-zA-Z0-9_-]/g, "");
+    if (emailPrefix && (!$("mId").value.trim() || /^acc-\d+$/.test($("mId").value.trim()))) {
+      $("mId").value = emailPrefix;
+    }
+  });
+  $("mLsidAdd").onclick = () => {
+    const v = $("mLsidInput").value.trim().replace(/^LSID=/i, "").replace(/;$/, "");
+    if (!v) return toast("Paste the LSID value first", "bad");
+    const cur = $("mCookie").value.trim().replace(/;\s*$/, "");
+    $("mCookie").value = cur ? `${cur}; LSID=${v}` : `LSID=${v}`;
+    $("mLsidInput").value = "";
+    inspectCookieInput();
+    toast("LSID appended");
+  };
+
+  // Accounts actions
+  $("accSearch").oninput = renderAccounts;
+  $("accFilter").onchange = renderAccounts;
+  $("btnAddAccount").onclick = () => {
+    state.editingAccId = null;
+    $("accModalTitle").textContent = "Add Account";
+    $("mId").value = "";
+    $("mId").readOnly = false;
+    $("mEmail").value = "";
+    $("mTags").value = "";
+    $("mPriority").value = "0";
+    $("mProxy").value = "";
+    $("mQuota").value = "0";
+    $("mNotes").value = "";
+    $("mCookie").value = "";
+    $("mCookieLabel").textContent = "Cookie Header or JSON Export";
+    $("mLsidInput").value = "";
+    $("mCookieCheck").hidden = true;
+    $("mLsidBox").hidden = true;
+    $("mGuide").hidden = true;
+    $("mError").textContent = "";
+    $("accModal").hidden = false;
+  };
+  $("accModalClose").onclick = $("mCancel").onclick = () => { $("accModal").hidden = true; };
+  $("mSave").onclick = async () => {
+    $("mError").textContent = "";
+    const raw = $("mCookie").value.trim();
+    const { cookies: parsed, format } = parsePastedCookies(raw);
+    const isEdit = Boolean(state.editingAccId);
+    const body = {
+      id: $("mId").value.trim() || `acc-${state.accounts.length + 1}`,
+      email: $("mEmail").value.trim(),
+      tags: $("mTags").value.trim(),
+      priority: Number($("mPriority").value || 0),
+      proxy: $("mProxy").value.trim(),
+      dailyQuotaLimit: Number($("mQuota").value || 0),
+      notes: $("mNotes").value.trim(),
+    };
+    if (raw) {
+      if (format === "json" && parsed.length) body.cookies = JSON.parse(raw).cookies || JSON.parse(raw);
+      else body.cookie = raw;
+    }
+
+    const btn = $("mSave");
+    btn.disabled = true; btn.textContent = isEdit && !raw ? "Saving..." : "Validating...";
+    try {
+      if (isEdit) {
+        await api(`/admin/api/accounts/${encodeURIComponent(state.editingAccId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        toast(raw ? "Account & cookies updated" : "Account settings saved");
+      } else {
+        await api("/admin/api/accounts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        toast("Account validated & saved");
+      }
+      $("accModal").hidden = true;
+      await refreshAll();
+    } catch (e) {
+      $("mError").textContent = e.message;
+    } finally {
+      btn.disabled = false; btn.textContent = "Validate & Save";
+    }
+  };
+  $("accAll").onchange = (e) => {
+    state.selectedAccs.clear();
+    if (e.target.checked) state.accounts.forEach((a) => state.selectedAccs.add(a.id));
+    document.querySelectorAll(".acc-cb").forEach((cb) => { cb.checked = e.target.checked; });
+    updateAccBulkBar();
+  };
+  $("accBody").onchange = (e) => {
+    const cb = e.target.closest(".acc-cb");
+    if (!cb) return;
+    if (cb.checked) state.selectedAccs.add(cb.dataset.id);
+    else state.selectedAccs.delete(cb.dataset.id);
+    updateAccBulkBar();
+  };
+  $("accBulkBar").onclick = async (e) => {
+    const b = e.target.closest("button[data-bulk]");
+    if (!b) return;
+    const action = b.dataset.bulk;
+    const ids = Array.from(state.selectedAccs);
+    if (!ids.length) return;
+    if (action === "delete" && !confirm(`Delete ${ids.length} selected account(s)?`)) return;
+    b.disabled = true;
+    try {
+      await api("/admin/api/accounts/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ids }),
+      });
+      state.selectedAccs.clear();
+      $("accAll").checked = false;
+      toast(`Bulk ${action} done (${ids.length})`);
+      await loadAccounts();
+    } catch (err) { toast(err.message, "bad"); }
+    finally { b.disabled = false; }
+  };
+  $("btnRefreshAllCookies").onclick = async () => { toast("Refreshing all cookies..."); await api("/admin/api/accounts/refresh-all", { method: "POST" }); await loadAccounts(); toast("Done refreshing cookies"); };
+  $("btnResetAll").onclick = async () => { await api("/admin/api/accounts/reset-all", { method: "POST" }); await loadAccounts(); toast("All breakers reset"); };
+  $("btnExportAccounts").onclick = async () => {
+    const data = await api("/admin/api/accounts/export");
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `flow-accounts-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  };
+  $("accBody").onclick = async (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    const { act, id, dis } = b.dataset;
+    try {
+      if (act === "edit") {
+        const acc = state.accounts.find((a) => a.id === id);
+        if (!acc) return;
+        state.editingAccId = acc.id;
+        $("accModalTitle").textContent = `Edit Account: ${id}`;
+        $("mId").value = acc.id;
+        $("mId").readOnly = true;
+        $("mEmail").value = acc.email || "";
+        $("mTags").value = (acc.tags || []).join(",");
+        $("mPriority").value = String(acc.priority || 0);
+        $("mProxy").value = acc.proxy || "";
+        $("mQuota").value = String(acc.dailyQuotaLimit || 0);
+        $("mNotes").value = acc.notes || "";
+        $("mCookie").value = "";
+        $("mCookieLabel").textContent = "Replace Cookies (optional — leave empty to keep current cookies)";
+        $("mLsidInput").value = "";
+        $("mCookieCheck").hidden = true;
+        $("mLsidBox").hidden = true;
+        $("mGuide").hidden = false;
+        $("mError").textContent = "";
+        $("accModal").hidden = false;
+        return;
+      }
+      if (act === "test") {
+        b.disabled = true;
+        try {
+          const r = await api(`/admin/api/accounts/${encodeURIComponent(id)}/test`, { method: "POST" });
+          toast(`${id} OK (${r.latencyMs}ms)`);
+        } catch (err) {
+          toast(`${id}: ${err.message}`, "bad");
+        } finally { b.disabled = false; }
+      }
+      if (act === "refresh") { b.disabled = true; await api(`/admin/api/accounts/${encodeURIComponent(id)}/refresh`, { method: "POST" }); toast(`Refreshed ${id}`); }
+      if (act === "reset") { await api(`/admin/api/accounts/${encodeURIComponent(id)}/reset`, { method: "POST" }); toast(`Reset ${id}`); }
+      if (act === "toggle") { await api(`/admin/api/accounts/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ disabled: dis !== "1" }) }); }
+      if (act === "delete") { if (!confirm(`Delete account "${id}"?`)) return; await api(`/admin/api/accounts/${encodeURIComponent(id)}`, { method: "DELETE" }); toast(`Deleted ${id}`); }
+      await loadAccounts();
+    } catch (err) { toast(err.message, "bad"); b.disabled = false; }
+  };
+
+  // Playground
+  $("modeGen").onclick = () => { state.pgMode = "generate"; $("editFilesWrap").hidden = true; $("modeGen").classList.add("primary"); $("modeEdit").classList.remove("primary"); };
+  $("modeEdit").onclick = () => { state.pgMode = "edit"; $("editFilesWrap").hidden = false; $("modeEdit").classList.add("primary"); $("modeGen").classList.remove("primary"); };
+  $("saveTplBtn").onclick = async () => {
+    const prompt = $("pgPrompt").value.trim();
+    if (!prompt) return toast("Enter a prompt first", "bad");
+    const name = window.prompt("Template name:");
+    if (!name) return;
+    await api("/admin/api/templates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, prompt, model: $("pgModel").value, aspect: $("pgAspect").value, quality: $("pgQuality").value }),
+    });
+    toast("Template saved");
+    await loadTemplates();
+  };
+  $("tplBar").onclick = async (e) => {
+    const tBtn = e.target.closest("button[data-tpl]");
+    if (tBtn) {
+      const t = state.templates.find((x) => x.id === tBtn.dataset.tpl);
+      if (t) {
+        $("pgPrompt").value = t.prompt;
+        if (t.model) $("pgModel").value = t.model;
+        if (t.aspect) $("pgAspect").value = t.aspect;
+        if (t.quality) $("pgQuality").value = t.quality;
+      }
+      return;
+    }
+    const del = e.target.closest("button[data-tpl-del]");
+    if (del) { await api(`/admin/api/templates/${encodeURIComponent(del.dataset.tplDel)}`, { method: "DELETE" }); await loadTemplates(); }
+  };
+
+  $("pgRun").onclick = async () => {
+    const prompt = $("pgPrompt").value.trim();
+    if (!prompt) return toast("Prompt is required", "bad");
+    const btn = $("pgRun");
+    const started = Date.now();
+    btn.disabled = true;
+    $("pgResult").innerHTML = `<div class="row"><span class="spinner"></span><span>Generating...</span></div>`;
+    const timer = setInterval(() => { $("pgStatus").textContent = `Elapsed: ${((Date.now() - started) / 1000).toFixed(1)}s`; }, 200);
+    try {
+      const uploadTmp = $("pgTempUpload").value === "true";
+      const tempProvider = $("pgTempProvider").value;
+      let res;
+      if (state.pgMode === "edit") {
+        const files = Array.from($("pgFiles").files || []);
+        if (!files.length) throw new Error("Select at least one image to edit");
+        const fd = new FormData();
+        files.forEach((f) => fd.append("image", f));
+        fd.append("prompt", prompt);
+        fd.append("model", $("pgModel").value);
+        fd.append("aspect_ratio", $("pgAspect").value);
+        fd.append("quality", $("pgQuality").value);
+        fd.append("n", $("pgCount").value);
+        fd.append("upload_tmp", String(uploadTmp));
+        fd.append("temp_provider", tempProvider);
+        res = await api("/v1/images/edits", { method: "POST", body: fd });
+      } else {
+        res = await api("/v1/images/generations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt,
+            model: $("pgModel").value,
+            aspect_ratio: $("pgAspect").value,
+            quality: $("pgQuality").value,
+            n: Number($("pgCount").value),
+            upload_tmp: uploadTmp,
+            temp_provider: tempProvider,
+            temp_expire_hours: 72,
+          }),
+        });
+      }
+      const items = res.data || [];
+      $("pgResult").innerHTML = items.map((item) => `
+        <div style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center">
+          <img class="preview-img" src="${esc(item.direct_url || item.url)}" alt="">
+          <div class="row sm muted">
+            ${item.resolution ? `<span class="pill ok">${esc(item.resolution.toUpperCase())}</span>` : ""}
+            ${item.account ? `<span class="pill mono">${esc(item.account)}</span>` : ""}
+            ${item.expires_at ? `<span>Expires: ${esc(new Date(item.expires_at).toLocaleString())}</span>` : ""}
+          </div>
+          ${item.tmpfile_url ? `
+            <div class="link-card">
+              <div style="min-width:0;flex:1">
+                <div class="sm muted">Temp Host (${esc(item.tmpfile_provider || "tmp")})</div>
+                <div class="url mono"><a href="${esc(item.tmpfile_url)}" target="_blank">${esc(item.tmpfile_url)}</a></div>
+              </div>
+              <button class="btn xs" data-copy="${esc(item.tmpfile_url)}">Copy</button>
+            </div>` : ""}
+          <div class="link-card">
+            <div style="min-width:0;flex:1">
+              <div class="sm muted">Direct File Link (72h+)</div>
+              <div class="url mono"><a href="${esc(item.direct_url || item.url)}" target="_blank">${esc(item.direct_url || item.url)}</a></div>
+            </div>
+            <div class="row">
+              <button class="btn xs" data-copy="${esc(item.direct_url || item.url)}">Copy</button>
+              <a class="btn xs" href="${esc(item.direct_url || item.url)}" download>Download</a>
+            </div>
+          </div>
+          ${item.tmpfile_error ? `<div class="sm" style="color:var(--warn)">Temp upload skipped: ${esc(item.tmpfile_error)}</div>` : ""}
+        </div>
+      `).join("");
+      $("pgStatus").textContent = `Done in ${((Date.now() - started) / 1000).toFixed(1)}s`;
+    } catch (e) {
+      $("pgResult").innerHTML = `<div style="color:var(--bad)">${esc(e.message)}</div>`;
+      $("pgStatus").textContent = `Failed after ${((Date.now() - started) / 1000).toFixed(1)}s`;
+    } finally {
+      clearInterval(timer);
+      btn.disabled = false;
+    }
+  };
+  $("pgResult").onclick = (e) => {
+    const b = e.target.closest("button[data-copy]");
+    if (b) copy(b.dataset.copy, "Link copied");
+  };
+
+  // Gallery
+  $("btnRefreshGallery").onclick = loadGallery;
+  async function clearLocalStorage() {
+    if (!confirm("Delete all locally stored images/videos to free disk space?")) return;
+    const res = await api("/admin/api/gallery/clear", { method: "POST" });
+    toast(`Cleared ${res.removed} file(s) (${fmtBytes(res.freedBytes)})`);
+    await Promise.all([loadGallery(), loadDoctor()]);
+  }
+  $("btnClearStorage").onclick = clearLocalStorage;
+  $("btnSettingsClearStorage").onclick = clearLocalStorage;
+  $("btnSettingsClearLogs").onclick = () => $("btnClearAllLogs").click();
+  $("galleryGrid").onclick = async (e) => {
+    const c = e.target.closest("button[data-copy]");
+    if (c) return copy(c.dataset.copy, "Link copied");
+    const d = e.target.closest("button[data-gdel]");
+    if (d) { await api(`/admin/api/gallery/${encodeURIComponent(d.dataset.gdel)}`, { method: "DELETE" }); await loadGallery(); toast("Deleted"); }
+  };
+
+  // Logs
+  $("logPrev").onclick = () => loadLogs(Math.max(1, state.logs.page - 1));
+  $("logNext").onclick = () => loadLogs(Math.min(state.logs.pages, state.logs.page + 1));
+  $("logAll").onchange = (e) => {
+    state.selectedLogs.clear();
+    if (e.target.checked) state.logs.items.forEach((i) => state.selectedLogs.add(i.id));
+    document.querySelectorAll(".log-cb").forEach((cb) => { cb.checked = e.target.checked; });
+  };
+  $("logBody").onchange = (e) => {
+    const cb = e.target.closest(".log-cb");
+    if (!cb) return;
+    if (cb.checked) state.selectedLogs.add(cb.dataset.id);
+    else state.selectedLogs.delete(cb.dataset.id);
+  };
+  $("btnClearPageLogs").onclick = async () => {
+    const ids = Array.from(state.selectedLogs);
+    if (!ids.length) return toast("Select logs first", "bad");
+    await api("/admin/api/logs", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+    toast(`Deleted ${ids.length} log(s)`);
+    await loadLogs(state.logs.page);
+  };
+  $("btnClearAllLogs").onclick = async () => {
+    if (!confirm("Clear all request logs?")) return;
+    await api("/admin/api/logs/clear", { method: "POST" });
+    toast("All logs cleared");
+    await Promise.all([loadLogs(1), loadStats()]);
+  };
+
+  // Settings
+  $("btnGenKey").onclick = () => {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    const key = "fg-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    const cur = $("sAuthKey").value.trim();
+    $("sAuthKey").value = cur ? cur + "," + key : key;
+    toast("Generated key (click Save Changes to apply)");
+  };
+  $("btnSaveSettings").onclick = async () => {
+    const btn = $("btnSaveSettings");
+    btn.disabled = true;
+    try {
+      const payload = {
+        authKey: $("sAuthKey").value.trim(),
+        publicBaseUrl: $("sPublicBaseUrl").value.trim(),
+        proxyUrl: $("sProxyUrl").value.trim(),
+        requestRateLimitPerMin: Number($("sRateLimit").value || 0),
+        defaultModel: $("sDefaultModel").value,
+        defaultAspect: $("sDefaultAspect").value,
+        default2k: $("sDefault2k").value === "true",
+        agentMode: $("sAgentMode").value === "true",
+        maxConcurrency: Number($("sMaxConcurrency").value),
+        maxEditConcurrency: Number($("sMaxEditConcurrency").value),
+        workersPerAccount: Number($("sWorkersPerAccount").value),
+        maxBrowserSlots: Number($("sMaxBrowserSlots").value),
+        maxQueueSize: Number($("sMaxQueueSize").value),
+        queueTimeoutMs: Number($("sQueueTimeoutMs").value),
+        quotaCooldownHours: Number($("sQuotaCooldownHours").value),
+        riskCooldownMinutes: Number($("sRiskCooldownMinutes").value),
+        cookieRefreshIntervalMin: Number($("sCookieRefreshMin").value),
+        tabIdleMin: Number($("sTabIdleMin").value),
+        chromeIdleCloseMin: Number($("sChromeIdleCloseMin").value),
+        blockHeavyResources: $("sBlockHeavy").value === "true",
+        imageTtlHours: Number($("sImageTtlHours").value),
+        keepLocalCopy: $("sKeepLocalCopy").value === "true",
+        logRetentionDays: Number($("sLogRetentionDays").value || 0),
+        logMaxBytesMB: Number($("sLogMaxMB").value),
+        tempUploadEnabled: $("sTempEnabled").value === "true",
+        tempUploadProvider: $("sTempProvider").value,
+        alertWebhookUrl: $("sWebhookUrl").value.trim(),
+      };
+      await api("/admin/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (payload.authKey) {
+        const firstKey = payload.authKey.split(",")[0].trim();
+        if (firstKey && !getKey()) localStorage.setItem("flowAuthKey", firstKey);
+      }
+      toast("Settings saved & applied live");
+      await refreshAll();
+    } catch (e) {
+      toast(e.message, "bad");
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  $("btnResetSettings").onclick = async () => {
+    if (!confirm("Reset all UI settings back to environment defaults?")) return;
+    await api("/admin/api/settings/reset", { method: "POST" });
+    toast("Settings reset");
+    await refreshAll();
+  };
+  $("btnTestWebhook").onclick = async () => {
+    try {
+      await api("/admin/api/system/webhook/test", { method: "POST" });
+      toast("Webhook test sent");
+    } catch (e) { toast(e.message, "bad"); }
+  };
+
+  // Backup / Restore
+  $("btnDownloadBackup").onclick = async () => {
+    const data = await api("/admin/api/system/backup");
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `flowgoogle2api-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  };
+  $("restoreFile").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const json = JSON.parse(await file.text());
+      const res = await api("/admin/api/system/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) });
+      $("restoreStatus").textContent = `Restored ${res.restoredAccounts} account(s) and ${res.restoredTemplates} template(s).`;
+      toast("Backup restored");
+      await refreshAll();
+    } catch (err) {
+      $("restoreStatus").textContent = "Restore failed: " + err.message;
+      toast(err.message, "bad");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  // Init
+  connectSSE();
+  refreshAll();
+})();
+</script>
+</body>
+</html>
