@@ -317,9 +317,11 @@ function isGenerationRiskControl(e: unknown): boolean {
 async function runOnce(opts: GenerateOptions): Promise<GeneratedImage[]> {
   const model = findModel(opts.modelName);
   const tried = new Set<string>();
+  const attempts: { account: string; result: string; ms: number }[] = [];
+  const maxAttempts = Math.max(1, Math.min(accountPool.count(), config.maxFailoverAttempts || 3));
   let lastErr: unknown;
 
-  for (let attempt = 0; attempt < Math.max(1, accountPool.count()); attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const picked = accountPool.acquire(model.rpcModel, opts.tag || (opts.images?.length ? "edit" : undefined));
     if (!picked) break;
     const { account: acc, workerIndex } = picked;
@@ -328,10 +330,9 @@ async function runOnce(opts: GenerateOptions): Promise<GeneratedImage[]> {
       break;
     }
     tried.add(acc.id);
+    const attemptStarted = Date.now();
     let rampRelease: () => void = () => {};
     try {
-      // Until every tab of this account has produced one image, serve requests
-      // one at a time so the freshly opened pages never fire together.
       rampRelease = await accountPool.rampWait(acc.id);
       await paceAccount(acc.id);
       let lane = workerIndex;
@@ -339,8 +340,6 @@ async function runOnce(opts: GenerateOptions): Promise<GeneratedImage[]> {
       try {
         images = await withTimeout(runOnAccount(acc, lane, model, opts), config.generateTimeoutMs + 30_000);
       } catch (e) {
-        // The flagged tab is already retired; the request itself was fine, so
-        // give it one chance on another tab of the same account.
         if (!isGenerationRiskControl(e)) throw e;
         lane = (lane + 1) % Math.max(1, config.workersPerAccount);
         console.error("risk control on worker " + workerIndex + " of " + acc.id + "; retrying on worker " + lane);
@@ -350,11 +349,16 @@ async function runOnce(opts: GenerateOptions): Promise<GeneratedImage[]> {
       accountPool.markAuthFailed(acc.id, false);
       accountPool.markRampWarm(acc.id, lane);
       accountPool.markResult(acc.id, true);
+      attempts.push({ account: acc.id, result: "ok", ms: Date.now() - attemptStarted });
+      (images as any).attempts = attempts;
       return images;
     } catch (e) {
       lastErr = e;
       (e as any).account = acc.id;
-      accountPool.markResult(acc.id, false, String((e as Error)?.message || e));
+      const errMsg = String((e as Error)?.message || e);
+      attempts.push({ account: acc.id, result: errMsg.slice(0, 120), ms: Date.now() - attemptStarted });
+      (e as any).attempts = attempts;
+      accountPool.markResult(acc.id, false, errMsg);
       if (e instanceof RpcError) {
         const code = e.code;
         if (/QUOTA/.test(code)) {

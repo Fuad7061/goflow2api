@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
+import { redactSecrets } from "./privacy.js";
 
 export type LogEntry = {
   id: string;
@@ -17,6 +18,7 @@ export type LogEntry = {
   account?: string;
   format?: string;
   bytes?: number;
+  attempts?: { account: string; result: string; ms: number }[];
 };
 
 const MAX_ENTRIES = 5000;
@@ -90,7 +92,7 @@ export class LogStore {
   add(entry: Omit<LogEntry, "id">) {
     const item: LogEntry = { id: Date.now().toString(36) + "-" + (++this.seq).toString(36), ...entry };
     item.prompt = detached(item.prompt);
-    if (item.error) item.error = detached(item.error);
+    if (item.error) item.error = detached(redactSecrets(item.error));
     this.items.push(item);
     if (this.items.length > MAX_ENTRIES) this.items.splice(0, this.items.length - MAX_ENTRIES);
     if (!this.pending) {

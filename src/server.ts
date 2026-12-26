@@ -18,6 +18,7 @@ import { logStore } from "./logs.js";
 import { eventBus, type AppEvent } from "./events.js";
 import { templateStore } from "./templates.js";
 import { settingsStore } from "./settings.js";
+import { redactSecrets } from "./privacy.js";
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL || "info" }, bodyLimit: 30 * 1024 * 1024 });
 const editGate = new Semaphore(config.maxEditConcurrency, config.maxQueueSize);
@@ -213,6 +214,7 @@ app.post("/v1/images/generations", async (req, reply) => {
       account: images[0]?.account,
       format,
       bytes: images.reduce((sum, img) => sum + img.buffer.length, 0),
+      attempts: (images as any).attempts,
     });
     eventBus.emitEvent({ type: "log", at: Date.now(), ok: true, kind: "generate", model: modelName, account: images[0]?.account, ms: Date.now() - started });
     if (format === "url") eventBus.emitEvent({ type: "gallery", at: Date.now(), action: "add" });
@@ -229,9 +231,10 @@ app.post("/v1/images/generations", async (req, reply) => {
       n,
       prompt: prompt,
       kind: "generate",
-      error: String(e?.message || e).slice(0, 300),
+      error: redactSecrets(e?.message || e).slice(0, 300),
       account: e?.account,
       format,
+      attempts: e?.attempts,
     });
     eventBus.emitEvent({ type: "log", at: Date.now(), ok: false, kind: "generate", model: modelName, account: e?.account, ms: Date.now() - started });
     eventBus.emitEvent({ type: "accounts", at: Date.now(), reason: "error" });
@@ -1121,8 +1124,8 @@ async function main() {
         source: "flowgoogle2api",
         level: ev.level,
         account: ev.account,
-        text: `[${ev.level.toUpperCase()}] ${ev.message}`,
-        content: `[${ev.level.toUpperCase()}] ${ev.message}`,
+        text: redactSecrets(`[${ev.level.toUpperCase()}] ${ev.message}`),
+        content: redactSecrets(`[${ev.level.toUpperCase()}] ${ev.message}`),
         at: new Date(ev.at).toISOString(),
       }),
       signal: AbortSignal.timeout(8_000),

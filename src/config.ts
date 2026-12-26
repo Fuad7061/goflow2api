@@ -61,6 +61,7 @@ export const config = {
   requestRateLimitPerMin: intEnv("REQUEST_RATE_LIMIT_PER_MIN", 0, 0),
   quotaCooldownHours: intEnv("QUOTA_COOLDOWN_HOURS", 6, 1),
   riskCooldownMinutes: intEnv("RISK_COOLDOWN_MINUTES", 5, 1),
+  maxFailoverAttempts: intEnv("MAX_FAILOVER_ATTEMPTS", 3, 1),
   publicBaseUrl: process.env.PUBLIC_BASE_URL || "",
   proxyUrl: process.env.FLOW_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || "",
   defaultModel: process.env.DEFAULT_MODEL || "nano-banana-3",

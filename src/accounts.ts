@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
+import { maskProxyUrl, redactSecrets } from "./privacy.js";
 
 export type CookieRecord = {
   name: string;
@@ -429,7 +430,7 @@ export class AccountPool {
     r.failure += 1;
     r.consecutiveFailures += 1;
     r.lastFailureAt = Date.now();
-    r.lastError = String(error || "").slice(0, 300) || "unknown error";
+    r.lastError = redactSecrets(error || "").slice(0, 300) || "unknown error";
     this.scheduleStatsSave();
   }
 
@@ -757,7 +758,7 @@ export class AccountPool {
       return {
         id: a.id,
         email: a.email,
-        proxy: a.proxy ?? null,
+        proxy: maskProxyUrl(a.proxy),
         notes: a.notes ?? null,
         tags: a.tags ?? [],
         priority: a.priority ?? 0,

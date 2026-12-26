@@ -555,7 +555,7 @@
         </div>
         <div class="field-row">
           <div class="field"><label>Max Queue Size</label><input id="sMaxQueueSize" type="number" min="0" max="1024"></div>
-          <div class="field"><label>Queue Timeout (ms)</label><input id="sQueueTimeoutMs" type="number" min="1000"></div>
+          <div class="field"><label>Max Failover Attempts</label><input id="sMaxFailover" type="number" min="1" max="10"></div>
         </div>
         <div class="field-row" style="margin-bottom:0">
           <div class="field" style="margin-bottom:0"><label>Quota Cooldown (hours)</label><input id="sQuotaCooldownHours" type="number" min="1" max="72"></div>
@@ -1051,6 +1051,7 @@ print(res.json()["data"][0]["url"])`;
             <td class="sm" style="max-width:340px">
               <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(x.prompt)}">${esc(x.prompt)}</div>
               ${x.error ? `<div style="color:var(--bad);font-size:12px">${esc(x.error)}</div>` : ""}
+              ${Array.isArray(x.attempts) && x.attempts.length > 1 ? `<div class="muted" style="font-size:11px">Failover: ${x.attempts.map((a) => esc(a.account) + " (" + (a.result === "ok" ? "ok" : "fail") + ")").join(" → ")}</div>` : ""}
             </td>
           </tr>
         `).join("")
@@ -1126,7 +1127,7 @@ print(res.json()["data"][0]["url"])`;
     $("sWorkersPerAccount").value = s.workersPerAccount ?? 2;
     $("sMaxBrowserSlots").value = s.maxBrowserSlots ?? 4;
     $("sMaxQueueSize").value = s.maxQueueSize ?? 128;
-    $("sQueueTimeoutMs").value = s.queueTimeoutMs ?? 120000;
+    $("sMaxFailover").value = s.maxFailoverAttempts ?? 3;
     $("sQuotaCooldownHours").value = s.quotaCooldownHours ?? 6;
     $("sRiskCooldownMinutes").value = s.riskCooldownMinutes ?? 5;
     $("sCookieRefreshMin").value = s.cookieRefreshIntervalMin ?? 25;
@@ -1678,7 +1679,7 @@ print(res.json()["data"][0]["url"])`;
         workersPerAccount: Number($("sWorkersPerAccount").value),
         maxBrowserSlots: Number($("sMaxBrowserSlots").value),
         maxQueueSize: Number($("sMaxQueueSize").value),
-        queueTimeoutMs: Number($("sQueueTimeoutMs").value),
+        maxFailoverAttempts: Number($("sMaxFailover").value || 3),
         quotaCooldownHours: Number($("sQuotaCooldownHours").value),
         riskCooldownMinutes: Number($("sRiskCooldownMinutes").value),
         cookieRefreshIntervalMin: Number($("sCookieRefreshMin").value),

@@ -21,6 +21,7 @@ export type RuntimeSettings = {
   generateTimeoutMs: number;
   quotaCooldownHours: number;
   riskCooldownMinutes: number;
+  maxFailoverAttempts: number;
   cookieRefreshIntervalMin: number;
   tabIdleMin: number;
   chromeIdleCloseMin: number;
@@ -73,6 +74,7 @@ function currentFromConfig(): RuntimeSettings {
     generateTimeoutMs: config.generateTimeoutMs,
     quotaCooldownHours: config.quotaCooldownHours,
     riskCooldownMinutes: config.riskCooldownMinutes,
+    maxFailoverAttempts: config.maxFailoverAttempts,
     cookieRefreshIntervalMin: Math.max(1, Math.round(config.cookieRefreshIntervalMs / 60_000)),
     tabIdleMin: Math.max(0, Math.round(config.tabIdleMs / 60_000)),
     chromeIdleCloseMin: Math.max(0, Math.round(config.chromeIdleCloseMs / 60_000)),
@@ -162,6 +164,7 @@ class SettingsStore {
     if (patch.generateTimeoutMs !== undefined) next.generateTimeoutMs = clampInt(patch.generateTimeoutMs, cur.generateTimeoutMs, 15_000, 600_000);
     if (patch.quotaCooldownHours !== undefined) next.quotaCooldownHours = clampInt(patch.quotaCooldownHours, cur.quotaCooldownHours, 1, 72);
     if (patch.riskCooldownMinutes !== undefined) next.riskCooldownMinutes = clampInt(patch.riskCooldownMinutes, cur.riskCooldownMinutes, 1, 180);
+    if (patch.maxFailoverAttempts !== undefined) next.maxFailoverAttempts = clampInt(patch.maxFailoverAttempts, cur.maxFailoverAttempts, 1, 10);
     if (patch.cookieRefreshIntervalMin !== undefined) next.cookieRefreshIntervalMin = clampInt(patch.cookieRefreshIntervalMin, cur.cookieRefreshIntervalMin, 1, 240);
     if (patch.tabIdleMin !== undefined) next.tabIdleMin = clampInt(patch.tabIdleMin, cur.tabIdleMin, 0, 1440);
     if (patch.chromeIdleCloseMin !== undefined) next.chromeIdleCloseMin = clampInt(patch.chromeIdleCloseMin, cur.chromeIdleCloseMin, 0, 1440);
@@ -189,6 +192,7 @@ class SettingsStore {
     config.generateTimeoutMs = next.generateTimeoutMs;
     config.quotaCooldownHours = next.quotaCooldownHours;
     config.riskCooldownMinutes = next.riskCooldownMinutes;
+    config.maxFailoverAttempts = next.maxFailoverAttempts;
     config.cookieRefreshIntervalMs = next.cookieRefreshIntervalMin * 60_000;
     config.tabIdleMs = next.tabIdleMin * 60_000;
     config.chromeIdleCloseMs = next.chromeIdleCloseMin * 60_000;
