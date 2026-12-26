@@ -38,8 +38,8 @@ services:
       LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-7}
     volumes:
       - flow_data:/app/data  # Named volume persists accounts, settings, stats, templates & logs across redeploys
-    ports:
-      - "${HOST_PORT:-3000}:3000"
+    expose:
+      - "3000"               # Coolify's Traefik proxy routes directly to container port 3000 (no host port clash)
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
       interval: 30s
