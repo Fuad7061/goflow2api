@@ -508,29 +508,55 @@ export class AccountPool {
       if (tagged.length) list = tagged;
     }
 
-    // Prefer least-loaded accounts; tie-break by higher priority, then round-robin cursor.
-    let leastLoad = Infinity;
-    for (const account of list) {
-      leastLoad = Math.min(leastLoad, this.inflight.get(account.id) || 0);
-    }
-    const leastLoaded = list.filter((account) => (this.inflight.get(account.id) || 0) === leastLoad);
-    let maxPriority = -Infinity;
-    for (const account of leastLoaded) {
-      maxPriority = Math.max(maxPriority, account.priority ?? 0);
-    }
-    const candidateIds = new Set(
-      leastLoaded.filter((account) => (account.priority ?? 0) === maxPriority).map((account) => account.id)
-    );
+    // Prefer accounts with free worker capacity during parallel bursts (falls back if all saturated).
+    const withCapacity = list.filter((a) => (this.inflight.get(a.id) || 0) < workers);
+    if (withCapacity.length) list = withCapacity;
 
-    const start = this.acquireCursor % this.accounts.length;
+    const strategy = config.routingStrategy || "least_loaded";
     let acc: Account | undefined;
-    for (let offset = 0; offset < this.accounts.length; offset++) {
-      const index = (start + offset) % this.accounts.length;
-      const candidate = this.accounts[index];
-      if (candidate && candidateIds.has(candidate.id)) {
-        acc = candidate;
-        this.acquireCursor = (index + 1) % this.accounts.length;
-        break;
+
+    if (strategy === "round_robin") {
+      const listIds = new Set(list.map((a) => a.id));
+      const start = this.acquireCursor % this.accounts.length;
+      for (let offset = 0; offset < this.accounts.length; offset++) {
+        const index = (start + offset) % this.accounts.length;
+        const candidate = this.accounts[index];
+        if (candidate && listIds.has(candidate.id)) {
+          acc = candidate;
+          this.acquireCursor = (index + 1) % this.accounts.length;
+          break;
+        }
+      }
+    } else if (strategy === "fill_first") {
+      // Highest priority first, then configured account order; spills to next when saturated/cooling.
+      const sorted = list.slice().sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+      acc = sorted[0];
+    } else if (strategy === "random") {
+      acc = list[Math.floor(Math.random() * list.length)];
+    } else {
+      // least_loaded: fewest in-flight requests, tie-break by priority then round-robin.
+      let leastLoad = Infinity;
+      for (const account of list) {
+        leastLoad = Math.min(leastLoad, this.inflight.get(account.id) || 0);
+      }
+      const leastLoaded = list.filter((account) => (this.inflight.get(account.id) || 0) === leastLoad);
+      let maxPriority = -Infinity;
+      for (const account of leastLoaded) {
+        maxPriority = Math.max(maxPriority, account.priority ?? 0);
+      }
+      const candidateIds = new Set(
+        leastLoaded.filter((account) => (account.priority ?? 0) === maxPriority).map((account) => account.id)
+      );
+
+      const start = this.acquireCursor % this.accounts.length;
+      for (let offset = 0; offset < this.accounts.length; offset++) {
+        const index = (start + offset) % this.accounts.length;
+        const candidate = this.accounts[index];
+        if (candidate && candidateIds.has(candidate.id)) {
+          acc = candidate;
+          this.acquireCursor = (index + 1) % this.accounts.length;
+          break;
+        }
       }
     }
     if (!acc) return null;

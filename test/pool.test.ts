@@ -92,3 +92,23 @@ test("settingsStore applies live overrides and resets cleanly", () => {
   assert.equal(config.maxConcurrency, originalMax);
   assert.equal(config.defaultModel, originalModel);
 });
+
+test("routing strategies support fill_first and round_robin", () => {
+  const pool = new AccountPool();
+  pool.addOrUpdate({ id: "a", priority: 1, cookies: [{ name: "OSID", value: "1", domain: "flow.google.com" }] });
+  pool.addOrUpdate({ id: "b", priority: 10, cookies: [{ name: "OSID", value: "2", domain: "flow.google.com" }] });
+
+  config.routingStrategy = "fill_first";
+  const f1 = pool.acquire("GEM_PIX_2");
+  assert.equal(f1?.account.id, "b");
+  pool.release("b");
+
+  config.routingStrategy = "round_robin";
+  const r1 = pool.acquire("GEM_PIX_2");
+  pool.release(r1!.account.id);
+  const r2 = pool.acquire("GEM_PIX_2");
+  pool.release(r2!.account.id);
+  assert.notEqual(r1?.account.id, r2?.account.id);
+
+  config.routingStrategy = "least_loaded";
+});

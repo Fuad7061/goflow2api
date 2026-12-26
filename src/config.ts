@@ -40,6 +40,11 @@ const queueSize = intEnv("MAX_QUEUE_SIZE", 128, 0);
 const tempUploadProviderRaw = (process.env.TEMP_UPLOAD_PROVIDER || "tmpfiles").toLowerCase();
 const tempUploadProvider: "auto" | "litterbox" | "tmpfiles" =
   tempUploadProviderRaw === "litterbox" || tempUploadProviderRaw === "auto" ? tempUploadProviderRaw : "tmpfiles";
+const routingStrategyRaw = (process.env.ROUTING_STRATEGY || "least_loaded").toLowerCase();
+const routingStrategy: "least_loaded" | "round_robin" | "fill_first" | "random" =
+  routingStrategyRaw === "round_robin" || routingStrategyRaw === "fill_first" || routingStrategyRaw === "random"
+    ? routingStrategyRaw
+    : "least_loaded";
 
 export const config = {
   port: intEnv("PORT", 3000, 1),
@@ -83,6 +88,7 @@ export const config = {
   maxQueueSize: queueSize,
   queueTimeoutMs: intEnv("QUEUE_TIMEOUT_MS", 120_000, 1_000),
   workersPerAccount: intEnv("WORKERS_PER_ACCOUNT", 2, 1),
+  routingStrategy,
   agentMode: (process.env.AGENT_MODE || "false") === "true",
   blockHeavyResources: (process.env.BLOCK_HEAVY_RESOURCES || "true") !== "false",
 };

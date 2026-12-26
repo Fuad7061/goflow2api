@@ -299,6 +299,10 @@
       <div class="row">
         <button class="btn" id="btnRefreshAllCookies">Refresh All Cookies</button>
         <button class="btn" id="btnResetAll">Reset All Breakers</button>
+        <label class="btn" style="cursor:pointer">
+          Import JSON
+          <input type="file" id="importAccountsFile" accept="application/json,.json" hidden>
+        </label>
         <button class="btn" id="btnExportAccounts">Export JSON</button>
         <button class="btn primary" id="btnAddAccount">+ Add Account</button>
       </div>
@@ -532,6 +536,15 @@
     <div class="grid-2 mb">
       <div class="panel">
         <h3 class="panel-title">Account Pool &amp; Concurrency</h3>
+        <div class="field">
+          <label>Routing Strategy (with automatic failover)</label>
+          <select id="sRoutingStrategy">
+            <option value="least_loaded">Least Loaded (best for parallel requests)</option>
+            <option value="round_robin">Round Robin (strict rotation)</option>
+            <option value="fill_first">Fill First (priority account until full/cooling)</option>
+            <option value="random">Random</option>
+          </select>
+        </div>
         <div class="field-row">
           <div class="field"><label>Max Global Concurrency</label><input id="sMaxConcurrency" type="number" min="1" max="256"></div>
           <div class="field"><label>Max Edit Concurrency</label><input id="sMaxEditConcurrency" type="number" min="1" max="64"></div>
@@ -644,6 +657,16 @@
       <div class="field"><label>Daily Request Limit (0 = unlimited)</label><input id="mQuota" type="number" min="0" value="0"></div>
     </div>
     <div class="field"><label>Notes (optional)</label><input id="mNotes" placeholder="e.g. Ultra plan, US proxy, backup account"></div>
+    <div id="mCurrentCookiesWrap" class="field" hidden>
+      <div class="between" style="margin-bottom:5px">
+        <label style="margin:0">Current Saved Cookies <span class="muted" id="mCurrentCookieCount"></span></label>
+        <div class="row" style="gap:4px">
+          <button type="button" class="btn xs" id="mCopyCookieHdr">Copy Header</button>
+          <button type="button" class="btn xs" id="mCopyCookieJson">Copy JSON</button>
+        </div>
+      </div>
+      <textarea id="mCurrentCookies" readonly style="min-height:70px;opacity:.85;font-size:11px" class="mono"></textarea>
+    </div>
     <div class="field">
       <div class="between" style="margin-bottom:5px">
         <label style="margin:0" id="mCookieLabel">Cookie Header or JSON Export</label>
@@ -1097,6 +1120,7 @@ print(res.json()["data"][0]["url"])`;
     $("sDefaultAspect").value = s.defaultAspect || "16:9";
     $("sDefault2k").value = String(Boolean(s.default2k));
     $("sAgentMode").value = String(Boolean(s.agentMode));
+    $("sRoutingStrategy").value = s.routingStrategy || "least_loaded";
     $("sMaxConcurrency").value = s.maxConcurrency ?? 8;
     $("sMaxEditConcurrency").value = s.maxEditConcurrency ?? 4;
     $("sWorkersPerAccount").value = s.workersPerAccount ?? 2;
@@ -1288,6 +1312,8 @@ print(res.json()["data"][0]["url"])`;
     $("mProxy").value = "";
     $("mQuota").value = "0";
     $("mNotes").value = "";
+    $("mCurrentCookiesWrap").hidden = true;
+    $("mCurrentCookies").value = "";
     $("mCookie").value = "";
     $("mCookieLabel").textContent = "Cookie Header or JSON Export";
     $("mLsidInput").value = "";
@@ -1384,6 +1410,27 @@ print(res.json()["data"][0]["url"])`;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `flow-accounts-${new Date().toISOString().slice(0,10)}.json`; a.click();
   };
+  $("importAccountsFile").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const json = JSON.parse(await file.text());
+      const res = await api("/admin/api/accounts/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(json),
+      });
+      toast(`Imported ${res.imported} account(s)`);
+      await refreshAll();
+    } catch (err) {
+      toast("Import failed: " + err.message, "bad");
+    } finally {
+      e.target.value = "";
+    }
+  };
+  let lastLoadedCookiesJson = "";
+  $("mCopyCookieHdr").onclick = () => copy($("mCurrentCookies").value, "Cookie header copied");
+  $("mCopyCookieJson").onclick = () => copy(lastLoadedCookiesJson || "[]", "Cookie JSON copied");
   $("accBody").onclick = async (e) => {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
@@ -1403,6 +1450,17 @@ print(res.json()["data"][0]["url"])`;
         $("mQuota").value = String(acc.dailyQuotaLimit || 0);
         $("mNotes").value = acc.notes || "";
         $("mCookie").value = "";
+        $("mCurrentCookiesWrap").hidden = false;
+        $("mCurrentCookies").value = "Loading latest saved cookies...";
+        $("mCurrentCookieCount").textContent = "";
+        lastLoadedCookiesJson = "";
+        api(`/admin/api/accounts/${encodeURIComponent(id)}/cookies`)
+          .then((r) => {
+            $("mCurrentCookies").value = r.cookieHeader || "";
+            $("mCurrentCookieCount").textContent = `(${r.count} cookies)`;
+            lastLoadedCookiesJson = JSON.stringify(r.cookies || [], null, 2);
+          })
+          .catch(() => { $("mCurrentCookies").value = "Failed to load saved cookies"; });
         $("mCookieLabel").textContent = "Replace Cookies (optional — leave empty to keep current cookies)";
         $("mLsidInput").value = "";
         $("mCookieCheck").hidden = true;
@@ -1614,6 +1672,7 @@ print(res.json()["data"][0]["url"])`;
         defaultAspect: $("sDefaultAspect").value,
         default2k: $("sDefault2k").value === "true",
         agentMode: $("sAgentMode").value === "true",
+        routingStrategy: $("sRoutingStrategy").value,
         maxConcurrency: Number($("sMaxConcurrency").value),
         maxEditConcurrency: Number($("sMaxEditConcurrency").value),
         workersPerAccount: Number($("sWorkersPerAccount").value),

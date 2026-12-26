@@ -515,19 +515,86 @@ app.get("/admin/api/accounts", async () => ({ data: accountPool.snapshot() }));
 
 app.get("/admin/api/accounts/export", async (_req, reply) => {
   const date = new Date().toISOString().slice(0, 10);
-  const accounts = accountPool.all().map((account) => ({
-    id: account.id,
-    ...(account.email ? { email: account.email } : {}),
-    ...(typeof account.disabled === "boolean" ? { disabled: account.disabled } : {}),
-    cookies: account.cookies.map((cookie) => ({ ...cookie })),
-    ...(account.lastCookieRefreshAt ? { lastCookieRefreshAt: account.lastCookieRefreshAt } : {}),
-    ...(account.lastCookieRefreshResult ? { lastCookieRefreshResult: account.lastCookieRefreshResult } : {}),
-  }));
+  const accounts = accountPool.exportData();
   return reply
     .header("content-disposition", `attachment; filename="flow-accounts-${date}.json"`)
     .header("cache-control", "no-store")
     .type("application/json; charset=utf-8")
-    .send({ version: 1, exportedAt: new Date().toISOString(), accounts });
+    .send({ version: 2, exportedAt: new Date().toISOString(), accounts });
+});
+
+app.get("/admin/api/accounts/:id/cookies", async (req, reply) => {
+  const id = String((req.params as any).id || "");
+  const acc = accountPool.all().find((a) => a.id === id);
+  if (!acc) return reply.code(404).send({ error: { message: "account not found" } });
+  const header = acc.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  return {
+    ok: true,
+    id: acc.id,
+    count: acc.cookies.length,
+    cookieHeader: header,
+    cookies: acc.cookies,
+  };
+});
+
+app.post("/admin/api/accounts/import", async (req, reply) => {
+  const body = (req.body || {}) as any;
+  const list = Array.isArray(body)
+    ? body
+    : Array.isArray(body.accounts)
+      ? body.accounts
+      : body.id && Array.isArray(body.cookies)
+        ? [body]
+        : [];
+  if (!list.length) {
+    return reply.code(400).send({ error: { message: "No valid accounts found in JSON" } });
+  }
+  let imported = 0;
+  for (const item of list) {
+    if (!item || typeof item.id !== "string" || !item.id.trim()) continue;
+    let cookies: CookieRecord[] = [];
+    if (Array.isArray(item.cookies)) {
+      cookies = item.cookies
+        .filter((c: any) => c && typeof c.name === "string" && typeof c.value === "string")
+        .map((c: any): CookieRecord => ({
+          name: c.name,
+          value: c.value,
+          domain: String(c.domain || ".google.com"),
+          path: String(c.path || "/"),
+          ...(Number.isFinite(Number(c.expires)) && Number(c.expires) > 0 ? { expires: Number(c.expires) } : {}),
+          ...(typeof c.secure === "boolean" ? { secure: c.secure } : {}),
+          ...(typeof c.httpOnly === "boolean" ? { httpOnly: c.httpOnly } : {}),
+          ...(c.sameSite === "Strict" || c.sameSite === "Lax" || c.sameSite === "None" ? { sameSite: c.sameSite } : {}),
+        }));
+    } else if (typeof item.cookie === "string" && item.cookie.trim()) {
+      cookies = parseCookieHeader(item.cookie);
+    }
+    if (!cookies.length) continue;
+    accountPool.addOrUpdate({
+      id: item.id.trim(),
+      email: typeof item.email === "string" ? item.email.trim() || undefined : undefined,
+      proxy: typeof item.proxy === "string" ? item.proxy.trim() || undefined : undefined,
+      notes: typeof item.notes === "string" ? item.notes.trim() || undefined : undefined,
+      tags: Array.isArray(item.tags) ? item.tags.map(String) : undefined,
+      priority: Number.isFinite(Number(item.priority)) ? Number(item.priority) : 0,
+      dailyQuotaLimit: Number.isFinite(Number(item.dailyQuotaLimit)) ? Math.max(0, Math.trunc(Number(item.dailyQuotaLimit))) : 0,
+      disabled: Boolean(item.disabled),
+      cookies,
+      lastCookieRefreshAt: Number(item.lastCookieRefreshAt) || undefined,
+      lastCookieRefreshResult:
+        item.lastCookieRefreshResult === "success" || item.lastCookieRefreshResult === "auth_required" || item.lastCookieRefreshResult === "error"
+          ? item.lastCookieRefreshResult
+          : undefined,
+    });
+    await browserHub.closeAccount(item.id.trim());
+    imported++;
+  }
+  if (!imported) {
+    return reply.code(400).send({ error: { message: "No accounts with valid cookies found in JSON" } });
+  }
+  accountPool.save();
+  eventBus.emitEvent({ type: "accounts", at: Date.now(), reason: "import" });
+  return { ok: true, imported };
 });
 
 app.post("/admin/api/accounts", async (req, reply) => {

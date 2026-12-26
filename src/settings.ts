@@ -14,6 +14,7 @@ export type RuntimeSettings = {
   maxConcurrency: number;
   maxEditConcurrency: number;
   workersPerAccount: number;
+  routingStrategy: "least_loaded" | "round_robin" | "fill_first" | "random";
   maxBrowserSlots: number;
   maxQueueSize: number;
   queueTimeoutMs: number;
@@ -37,6 +38,7 @@ export type RuntimeSettings = {
 const VALID_MODELS = new Set(["nano-banana-3", "nano-banana-pro", "nano-banana-2.1", "nano-banana-2-lite"]);
 const VALID_ASPECTS = new Set(["1:1", "4:3", "3:4", "16:9", "9:16"]);
 const VALID_PROVIDERS = new Set(["auto", "litterbox", "tmpfiles"]);
+const VALID_STRATEGIES = new Set(["least_loaded", "round_robin", "fill_first", "random"]);
 
 function writeAtomic(file: string, content: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -64,6 +66,7 @@ function currentFromConfig(): RuntimeSettings {
     maxConcurrency: config.maxConcurrency,
     maxEditConcurrency: config.maxEditConcurrency,
     workersPerAccount: config.workersPerAccount,
+    routingStrategy: config.routingStrategy,
     maxBrowserSlots: config.maxBrowserSlots,
     maxQueueSize: config.maxQueueSize,
     queueTimeoutMs: config.queueTimeoutMs,
@@ -146,6 +149,9 @@ class SettingsStore {
     if (typeof patch.tempUploadProvider === "string" && VALID_PROVIDERS.has(patch.tempUploadProvider)) {
       next.tempUploadProvider = patch.tempUploadProvider as RuntimeSettings["tempUploadProvider"];
     }
+    if (typeof patch.routingStrategy === "string" && VALID_STRATEGIES.has(patch.routingStrategy)) {
+      next.routingStrategy = patch.routingStrategy as RuntimeSettings["routingStrategy"];
+    }
 
     if (patch.maxConcurrency !== undefined) next.maxConcurrency = clampInt(patch.maxConcurrency, cur.maxConcurrency, 1, 256);
     if (patch.maxEditConcurrency !== undefined) next.maxEditConcurrency = clampInt(patch.maxEditConcurrency, cur.maxEditConcurrency, 1, 64);
@@ -176,6 +182,7 @@ class SettingsStore {
     config.maxConcurrency = next.maxConcurrency;
     config.maxEditConcurrency = next.maxEditConcurrency;
     config.workersPerAccount = next.workersPerAccount;
+    config.routingStrategy = next.routingStrategy;
     config.maxBrowserSlots = next.maxBrowserSlots;
     config.maxQueueSize = next.maxQueueSize;
     config.queueTimeoutMs = next.queueTimeoutMs;
